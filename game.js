@@ -143,9 +143,22 @@ function makeMaterial(def) {
     }
     return m;
   }
-  const { wood, physical, ...rest } = def;
+  const { wood, physical, vertexMaterial, ...rest } = def;
   const Mat = physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;   // physical: clearcoat / glassy tops
-  return new Mat({ roughness: 0.6, ...rest, ...(wood ? { map: woodTexture(wood), color: '#ffffff' } : {}) });
+  const m = new Mat({ roughness: 0.6, ...rest, ...(wood ? { map: woodTexture(wood), color: '#ffffff' } : {}) });
+  if (vertexMaterial) {
+    // models can tag each part with a "_mat" kind: 0 matt paint, 1 gloss enamel/plastic, 2 chrome, 3 fabric, 4 wood
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute float _mat;\nvarying float vMat;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = _mat;');
+      sh.fragmentShader = 'varying float vMat;\n' + sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        if (vMat > 0.5 && vMat < 1.5) { roughnessFactor = 0.28; }
+        else if (vMat > 1.5 && vMat < 2.5) { roughnessFactor = 0.2; metalnessFactor = 1.0; }
+        else if (vMat > 2.5 && vMat < 3.5) { roughnessFactor = 0.95; }
+        else if (vMat > 3.5) { roughnessFactor = 0.45; }`);
+    };
+    m.customProgramCacheKey = () => 'vertexMaterial';
+  }
+  return m;
 }
 // Box-project UVs from (offset) positions: sides get vertical grain, tops get cross grain.
 function boxUV(geo, scale = 1.6, off = new THREE.Vector3()) {
@@ -220,79 +233,135 @@ function paperBoardTexture(c) {
 }
 
 // Whiteread-style board: every square a different offcut of lino or carpet.
-// Dark squares are carpet (pile, patterns), light squares lino (smooth, marbled).
-function patchworkMaterial(c) {
-  const S = 160, N = S * 8;
+// Light squares are lino: flat, saturated, faintly flecked. Dark squares are carpet: muted,
+// small-scale patterns softened into a pile. Returns one texture atlas (8 x 8 cells) plus maps.
+function patchworkAtlas(c) {
+  const S = 192, N = S * 8;
   const mk = () => { const cv = document.createElement('canvas'); cv.width = cv.height = N; return [cv, cv.getContext('2d')]; };
   const [colCv, g] = mk(), [bumpCv, bg] = mk(), [roughCv, rg] = mk();
   let seed = c.seed || 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pick = (a) => a[Math.floor(rnd() * a.length)];
-  const LINO = c.lino || ['#e2ddd2', '#9cc2ca', '#78a99f', '#cdbb9c', '#a7b4cf', '#e3d6bb', '#55687a', '#c98378', '#93b293', '#bccbd6', '#d8b9a6', '#e9e5dc', '#d2665c'];
-  const CARPET = c.carpet || ['#a2393a', '#56688a', '#6f7d52', '#7e5436', '#bf9b44', '#467f7b', '#85817c', '#946629', '#3a5672', '#8c2c36', '#646f78', '#a9946e', '#c0473f'];
-  const kinds = [];
+  const shuffled = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const LINO = c.lino || ['#d9a42e', '#6fbf9f', '#d95f42', '#7fa8d6', '#a9a2d6', '#e6d9b8', '#ecd270', '#8f928f', '#56687a',
+    '#dc9a90', '#9fb985', '#e4e2da', '#3f9283', '#c9a035', '#e0a860', '#b0443a', '#8cc0c4', '#6e8bb0', '#c99ab8',
+    '#b8d09a', '#efd890', '#dd8550', '#74b495', '#c95e50', '#9bb8e0', '#e2bd48', '#5f8f78', '#e8c0a8', '#5fb39a', '#e07050', '#9f9ad0', '#4f7fb8']
+  const CARPET = c.carpet || ['#8e2e2a', '#a24a2e', '#6a4a32', '#6f6a3a', '#2e3e5a', '#2f6a66', '#5a6a7a', '#a8862e', '#6e2430',
+    '#a8946e', '#4a4744', '#7a3a3a', '#3d5a4a', '#8a6a4a', '#5a4a6a', '#9a5a3a', '#7a7a6a', '#b07850', '#4a5a3a', '#6a3a2a',
+    '#3a4a6a', '#8a7a5a', '#5e3a46', '#9a8a6a', '#2f4f4f', '#b0905a', '#6a5a4a', '#8a3a2e', '#4e6a7a', '#7a6a3a', '#5a3a2a', '#9a6a5a'];
+  const lino = shuffled(LINO), carpets = shuffled(CARPET);
+  const cells = [];
   for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
     const x = f * S, y = (7 - r) * S, carpet = (f + r) % 2 === 0;
-    kinds.push([x, y, carpet]);
+    cells.push({ f, r, x, y, carpet });
     g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
     if (!carpet) {
-      const base = pick(LINO); g.fillStyle = base; g.fillRect(x, y, S, S);
-      // marbling: soft streaks a little lighter and darker than the base
-      for (let i = 0; i < 14; i++) {
-        g.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.04)';
-        g.lineWidth = 1 + rnd() * 6; g.beginPath();
-        g.moveTo(x + rnd() * S, y + rnd() * S);
-        g.bezierCurveTo(x + rnd() * S, y + rnd() * S, x + rnd() * S, y + rnd() * S, x + rnd() * S, y + rnd() * S); g.stroke();
+      g.fillStyle = lino.pop() || pick(LINO); g.fillRect(x, y, S, S);
+      for (let i = 0; i < 260; i++) {           // fine chips pressed into the lino
+        g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)';
+        g.fillRect(x + rnd() * S, y + rnd() * S, 1 + rnd() * 3, 1 + rnd() * 2);
       }
-      if (rnd() < 0.4) {   // worn patch / old glue mark
-        g.fillStyle = 'rgba(120,100,70,0.12)'; g.beginPath();
-        g.ellipse(x + S * (0.3 + rnd() * 0.4), y + S * (0.3 + rnd() * 0.4), 8 + rnd() * 26, 6 + rnd() * 18, rnd() * 3, 0, 7); g.fill();
+      if (rnd() < 0.35) {                       // a worn patch or old glue mark
+        g.fillStyle = 'rgba(90,70,50,0.10)'; g.beginPath();
+        g.ellipse(x + S * (0.25 + rnd() * 0.5), y + S * (0.25 + rnd() * 0.5), 10 + rnd() * 30, 6 + rnd() * 20, rnd() * 3, 0, 7); g.fill();
       }
     } else {
-      const base = pick(CARPET), acc = pick(CARPET), acc2 = pick(['#d9ccb0', '#3a3230', '#c9a85a', '#bdb3a6']);
+      const base = carpets.pop() || pick(CARPET), acc = pick(CARPET), acc2 = pick(['#d9c8a0', '#c9b080', '#b8a890', '#e0d0b0', '#a89070', '#3a302a']);
       g.fillStyle = base; g.fillRect(x, y, S, S);
+      g.filter = 'blur(1.2px)';
       const kind = Math.floor(rnd() * 5);
-      if (kind === 0) {          // floral
-        for (let i = 0; i < 11; i++) {
-          const cx = x + rnd() * S, cy = y + rnd() * S, rr = 5 + rnd() * 10;
-          g.fillStyle = acc2; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rr * 0.6, rr * 0.35, a, 0, 7); g.fill(); }
-          g.fillStyle = acc; g.beginPath(); g.arc(cx, cy, rr * 0.45, 0, 7); g.fill();
+      if (kind === 0) {          // traditional floral: small rosettes and leaves, low contrast
+        for (let i = 0; i < 26; i++) {
+          const cx = x + rnd() * S, cy = y + rnd() * S, rr = 4 + rnd() * 7;
+          g.fillStyle = acc; g.globalAlpha = 0.75;
+          for (let k = 0; k < 5; k++) { const a2 = k * 1.256 + rnd(); g.beginPath(); g.ellipse(cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, rr * 0.55, rr * 0.3, a2, 0, 7); g.fill(); }
+          g.fillStyle = acc2; g.beginPath(); g.arc(cx, cy, rr * 0.35, 0, 7); g.fill();
         }
-      } else if (kind === 1) {   // tweed speckle
-        for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? acc : acc2; g.globalAlpha = 0.55; g.fillRect(x + rnd() * S, y + rnd() * S, 2, 2); }
-        g.globalAlpha = 1;
+      } else if (kind === 1) {   // heather fleck: three colours of fine dots
+        const cs = [acc, acc2, pick(CARPET)];
+        for (let i = 0; i < 5200; i++) { g.fillStyle = cs[i % 3]; g.globalAlpha = 0.5; g.fillRect(x + rnd() * S, y + rnd() * S, 2, 2); }
       } else if (kind === 2) {   // swirls
-        g.strokeStyle = acc2; g.lineWidth = 3; g.globalAlpha = 0.7;
-        for (let i = 0; i < 6; i++) { const cx = x + rnd() * S, cy = y + rnd() * S; for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(cx, cy, k * 6, rnd() * 3, rnd() * 3 + 3.5); g.stroke(); } }
-        g.globalAlpha = 1;
-      } else if (kind === 3) {   // corded stripes
-        g.strokeStyle = acc; g.globalAlpha = 0.5; g.lineWidth = 3;
-        for (let i = 0; i < S; i += 7) { g.beginPath(); g.moveTo(x, y + i); g.lineTo(x + S, y + i + (rnd() - 0.5) * 3); g.stroke(); }
-        g.globalAlpha = 1;
-      } else {                   // damask blotches
-        g.fillStyle = acc; g.globalAlpha = 0.65;
-        for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(x + rnd() * S, y + rnd() * S, 6 + rnd() * 22, 5 + rnd() * 14, rnd() * 3, 0, 7); g.fill(); }
-        g.globalAlpha = 1;
+        g.strokeStyle = acc2; g.lineWidth = 3; g.globalAlpha = 0.6;
+        for (let i = 0; i < 14; i++) { const cx = x + rnd() * S, cy = y + rnd() * S; for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(cx, cy, k * 5, rnd() * 3, rnd() * 3 + 3.5); g.stroke(); } }
+      } else if (kind === 3) {   // paisley / damask blotches in two tones
+        for (let i = 0; i < 18; i++) {
+          g.fillStyle = i % 2 ? acc : acc2; g.globalAlpha = 0.45;
+          g.beginPath(); g.ellipse(x + rnd() * S, y + rnd() * S, 6 + rnd() * 16, 4 + rnd() * 9, rnd() * 3, 0, 7); g.fill();
+        }
+      } else {                   // plain loop pile with a faint stripe
+        g.strokeStyle = acc; g.globalAlpha = 0.25; g.lineWidth = 2;
+        for (let i = 0; i < S; i += 5) { g.beginPath(); g.moveTo(x, y + i); g.lineTo(x + S, y + i + (rnd() - 0.5) * 3); g.stroke(); }
       }
+      g.filter = 'none'; g.globalAlpha = 1;
     }
     g.restore();
   }
-  // pile and grain: carpet gets strong per-pixel noise and bump, lino almost none
+  // pile and grain
   const img = g.getImageData(0, 0, N, N), d = img.data;
   const bimg = bg.createImageData(N, N), bd = bimg.data, rimg = rg.createImageData(N, N), rd = rimg.data;
-  for (const [x0, y0, carpet] of kinds) {
+  for (const { x: x0, y: y0, carpet } of cells) {
     for (let y = y0; y < y0 + S; y++) for (let x = x0; x < x0 + S; x++) {
-      const i = (y * N + x) * 4, edge = x - x0 < 2 || y - y0 < 2 || x0 + S - x <= 2 || y0 + S - y <= 2;
-      const n = carpet ? (rnd() - 0.5) * 0.32 : (rnd() - 0.5) * 0.03;
-      const k = edge ? 0.55 : 1 + n;
-      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
-      const b = edge ? 40 : carpet ? 150 + rnd() * 105 : 120;
+      const i = (y * N + x) * 4;
+      const n = carpet ? (rnd() - 0.5) * 0.36 : (rnd() - 0.5) * 0.025;
+      d[i] *= 1 + n; d[i + 1] *= 1 + n; d[i + 2] *= 1 + n;
+      const b = carpet ? 120 + rnd() * 135 : 128;
       bd[i] = bd[i + 1] = bd[i + 2] = b; bd[i + 3] = 255;
-      rd[i] = rd[i + 1] = rd[i + 2] = carpet ? 255 : 95; rd[i + 3] = 255;
+      rd[i] = rd[i + 1] = rd[i + 2] = carpet ? 255 : 125; rd[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0); bg.putImageData(bimg, 0, 0); rg.putImageData(rimg, 0, 0);
   const tex = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
-  return new THREE.MeshStandardMaterial({ map: tex(colCv, true), bumpMap: tex(bumpCv), bumpScale: c.bumpScale ?? 1.2, roughnessMap: tex(roughCv), roughness: 1 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex(colCv, true), bumpMap: tex(bumpCv), bumpScale: c.bumpScale ?? 1.5, roughnessMap: tex(roughCv), roughness: 1, color: c.tint || '#c4c4c4' });
+  return { mat, cells };
+}
+
+// The printed plywood crate the set travels in, under the board.
+function crateTextures(c) {
+  const ink = c.ink || '#5a3620', ply = c.ply || '#d2b07a';
+  const side = (W, H, long) => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = ply; g.fillRect(0, 0, W, H);
+    let sd = long ? 5 : 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 160; i++) {          // birch-ply grain
+      g.strokeStyle = `rgba(120,80,40,${0.05 + rnd() * 0.08})`; g.lineWidth = 1 + rnd() * 2; g.beginPath();
+      const y = rnd() * H; g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + (rnd() - 0.5) * 20, W * 0.7, y + (rnd() - 0.5) * 20, W, y + (rnd() - 0.5) * 10); g.stroke();
+    }
+    g.fillStyle = ink;
+    const band = H * 0.2; g.fillRect(0, 0, W, band);                     // top band with a scalloped edge
+    const sc = H * 0.05; for (let x = sc; x < W; x += sc * 2) { g.beginPath(); g.arc(x, band, sc, 0, Math.PI); g.fill(); }
+    g.fillRect(0, H * 0.86, W, H * 0.14);                                 // bottom band
+    g.fillStyle = ply; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `bold ${Math.round(H * 0.07)}px Georgia, serif`;
+    const line = (c.footer || 'R. WHITEREAD   CLASSIC   HOUSEHOLD   PRODUCTS').split('').join(String.fromCharCode(8202));
+    g.fillText(line, W / 2, H * 0.93);
+    g.fillStyle = ink; g.strokeStyle = ink;
+    if (long) {
+      const ty = H * 0.45;
+      g.lineWidth = H * 0.018; g.save(); g.translate(W * 0.2, ty); g.rotate(-0.04);
+      g.strokeRect(-W * 0.1, -H * 0.1, W * 0.2, H * 0.2);
+      g.font = `italic bold ${Math.round(H * 0.13)}px Georgia, serif`; g.fillText(c.label || 'MODERN', 0, 4); g.restore();
+      g.font = `bold ${Math.round(H * 0.24)}px Georgia, serif`; g.fillText(c.title || 'CHESS SET', W * 0.62, ty + 6);
+    }
+    // a row of furniture drawn in line: chair, armchair, lamp, television, cooker, table, bucket
+    const iy = H * (long ? 0.74 : 0.55), is = H * (long ? 0.09 : 0.16); g.lineWidth = Math.max(2, H * 0.008);
+    const icons = [
+      (x) => { g.strokeRect(x - is * 0.3, iy - is * 0.6, is * 0.6, is * 0.6); g.beginPath(); g.moveTo(x - is * 0.3, iy); g.lineTo(x - is * 0.3, iy + is * 0.5); g.moveTo(x + is * 0.3, iy); g.lineTo(x + is * 0.3, iy + is * 0.5); g.stroke(); },
+      (x) => { g.beginPath(); g.roundRect(x - is * 0.5, iy - is * 0.4, is, is * 0.8, is * 0.2); g.stroke(); g.strokeRect(x - is * 0.3, iy - is * 0.1, is * 0.6, is * 0.3); },
+      (x) => { g.beginPath(); g.moveTo(x - is * 0.3, iy - is * 0.2); g.lineTo(x + is * 0.3, iy - is * 0.2); g.lineTo(x + is * 0.18, iy - is * 0.7); g.lineTo(x - is * 0.18, iy - is * 0.7); g.closePath(); g.moveTo(x, iy - is * 0.2); g.lineTo(x, iy + is * 0.5); g.stroke(); },
+      (x) => { g.strokeRect(x - is * 0.5, iy - is * 0.5, is, is * 0.75); g.beginPath(); g.roundRect(x - is * 0.38, iy - is * 0.38, is * 0.56, is * 0.5, is * 0.1); g.stroke(); },
+      (x) => { g.strokeRect(x - is * 0.4, iy - is * 0.5, is * 0.8, is); g.strokeRect(x - is * 0.28, iy - is * 0.1, is * 0.56, is * 0.45); for (const k of [-0.2, 0, 0.2]) { g.beginPath(); g.arc(x + k * is, iy - is * 0.32, is * 0.05, 0, 7); g.stroke(); } },
+      (x) => { g.beginPath(); g.moveTo(x - is * 0.5, iy - is * 0.2); g.lineTo(x + is * 0.5, iy - is * 0.2); g.moveTo(x - is * 0.4, iy - is * 0.2); g.lineTo(x - is * 0.4, iy + is * 0.5); g.moveTo(x + is * 0.4, iy - is * 0.2); g.lineTo(x + is * 0.4, iy + is * 0.5); g.stroke(); },
+      (x) => { g.beginPath(); g.moveTo(x - is * 0.35, iy - is * 0.3); g.lineTo(x + is * 0.35, iy - is * 0.3); g.lineTo(x + is * 0.25, iy + is * 0.4); g.lineTo(x - is * 0.25, iy + is * 0.4); g.closePath(); g.stroke(); g.beginPath(); g.arc(x, iy - is * 0.3, is * 0.35, Math.PI, 0); g.stroke(); },
+    ];
+    const n = long ? 14 : 6; for (let i = 0; i < n; i++) icons[i % icons.length](W * (i + 0.5) / n);
+    // finger joints at the corners
+    g.fillStyle = 'rgba(80,50,20,0.18)'; const fj = H / 9;
+    for (let k = 0; k < 9; k += 2) { g.fillRect(0, k * fj, H * 0.06, fj); g.fillRect(W - H * 0.06, k * fj + fj, H * 0.06, fj); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  };
+  const top = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = ply; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const m = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.75 });
+  const L = side(2048, Math.round(2048 * c.h / c.w), true), Sd = side(1024, Math.round(1024 * c.h / c.d), false);
+  return [m(Sd), m(Sd), m(top), m(top), m(L), m(L)];
 }
 
 // One solid slab with real thickness; squares are inlaid flush in its top. Options:
@@ -319,9 +388,20 @@ function buildBoard(c) {
     rail(F.width, inner * 2, inner + F.width / 2, 0); rail(F.width, inner * 2, -inner - F.width / 2, 0);
   }
 
-  if (c.style === 'paper' || c.style === 'patchwork') {
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), c.style === 'paper'
-      ? new THREE.MeshStandardMaterial({ map: paperBoardTexture(c), roughness: 0.9 }) : patchworkMaterial(c));
+  if (c.style === 'patchwork') {
+    // separate offcuts: carpet stands a little proud of the lino, as in the original
+    const { mat, cells } = patchworkAtlas(c);
+    for (const { f, r, carpet } of cells) {
+      const top = carpet ? (c.pile ?? 0.022) : 0.006, h = top + 0.002;
+      const geo = new THREE.BoxGeometry(0.994, h, 0.994), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (f + 0.01 + uv.getX(i) * 0.98) / 8, (r + 0.01 + uv.getY(i) * 0.98) / 8);
+      const sq = String.fromCharCode(97 + f) + (r + 1), m = new THREE.Mesh(geo, mat);
+      m.position.copy(sqPos(sq)); m.position.y = top - h / 2;
+      m.receiveShadow = true; m.castShadow = carpet; m.userData.square = sq;
+      boardGroup.add(m); squareMeshes.push(m);
+    }
+  } else if (c.style === 'paper') {
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: paperBoardTexture(c), roughness: 0.9 }));
     top.rotation.x = -Math.PI / 2; top.receiveShadow = true; boardGroup.add(top);
     const hit = new THREE.BoxGeometry(1, 0.02, 1), none = new THREE.MeshBasicMaterial({ visible: false });
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
@@ -345,9 +425,18 @@ function buildBoard(c) {
     }
   }
 
+  // optional crate the board rests on, turned a little as in the gallery
+  let lift = 0;
+  if (c.crate) {
+    const k = c.crate; lift = k.h;
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(k.w, k.h, k.d), crateTextures(k));
+    crate.position.set(k.x || 0, -T - 0.002 - k.h / 2, k.z || 0); crate.rotation.y = THREE.MathUtils.degToRad(k.rot || 0);
+    crate.castShadow = crate.receiveShadow = true; boardGroup.add(crate);
+  }
+  boardSize.T = T + lift;
   // the table it rests on: only the shadow shows
   const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.2 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -T - 0.002; ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -T - lift - 0.002; ground.receiveShadow = true;
   boardGroup.add(ground);
 }
 
@@ -385,13 +474,16 @@ async function loadSet(def) {
   buildLegend();
 }
 
-// ---------- pieces tab: one row of rendered pieces, lettered K Q R B Kt P ----------
+// ---------- pieces tab: rendered pieces, lettered K Q R B Kt P ----------
+// Every piece is drawn in its own tile at one shared scale and on one shared baseline, so sizes
+// compare honestly. A set can pick the angle (legendView) and wrap the six into rows (legendColumns).
 let lineRenderer = null, legendEnv = null;
 function buildLegend() {
   const order = [['k', 'K'], ['q', 'Q'], ['r', 'R'], ['b', 'B'], ['n', 'Kt'], ['p', 'P']];
-  // sets with one model per piece have two different families: show Black's row behind White's
-  const sides = protos.b_e8 ? ['w', 'b'] : ['w'];
-  const W = 840, DRAW_H = sides.length > 1 ? 420 : 300, LABEL_H = 90, H = DRAW_H + LABEL_H;
+  // sets with one model per piece have two different families: Black's row sits above White's
+  const sides = protos.b_e8 ? ['b', 'w'] : ['w'];
+  const cols = set.legendColumns || 6, typeRows = Math.ceil(order.length / cols);
+  const W = 840, LABEL_H = 80, PAD = 0.05;
   if (!lineRenderer) {
     lineRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     lineRenderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -399,54 +491,52 @@ function buildLegend() {
     // environment maps are tied to the renderer that made them, so this one needs its own
     legendEnv = new THREE.PMREMGenerator(lineRenderer).fromScene(new RoomEnvironment(), 0.04).texture;
   }
-  lineRenderer.setSize(W, DRAW_H, false);
   lineRenderer.setClearColor(0x000000, 0);
 
-  const s = new THREE.Scene(), row = new THREE.Group(); s.add(row);
-  const all = [];
-  const rows = sides.map((side, k) => order.map(([type], i) => {
+  // default: oblique view from front-right-above, like the reference drawing
+  const view = (set.legendView ? new THREE.Vector3(...set.legendView) : new THREE.Vector3(0.9, 1.0, 3.2)).normalize();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
+  cam.position.copy(view).multiplyScalar(10); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  const inv = cam.matrixWorldInverse, v = new THREE.Vector3();
+
+  const s = new THREE.Scene();
+  s.environment = legendEnv; s.environmentIntensity = 0.8;
+  const key = new THREE.DirectionalLight('#fff6ea', 2.2); key.position.copy(cam.position).add(new THREE.Vector3(3, 6, 0));
+  s.add(key, new THREE.HemisphereLight('#ffffff', '#b8b0a4', 0.6));
+
+  // build every piece at the origin and measure it in camera space
+  const items = [];
+  const all = new THREE.Box3();
+  for (const side of sides) order.forEach(([type, label], i) => {
     const start = set.legend?.[side + type] || HOME[side][type];
     const m = new THREE.Mesh(protoFor(side, type, start), mats[side]);
     addInner(m, TYPE[type]);
     m.scale.setScalar(set.scale || 1);
     m.rotation.y = THREE.MathUtils.degToRad(set.rotate?.[TYPE[type]] || 0);
-    m.position.set(i * 0.85 * (set.scale || 1), k * 1.3 * (set.scale || 1), 0); row.add(m); all.push(m); return m;
-  }));
-  const meshes = rows[0];
-  // oblique view from front-right-above, like the reference drawing
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
-  const centre = new THREE.Box3().setFromObject(row).getCenter(new THREE.Vector3());
-  cam.position.copy(centre).add(new THREE.Vector3(0.9, 1.0, 3.2).setLength(10));
-  cam.lookAt(centre); cam.updateMatrixWorld();
-  // fit the frustum to every vertex in camera space
-  const inv = cam.matrixWorldInverse, v = new THREE.Vector3(), b = new THREE.Box3();
-  row.updateMatrixWorld(true);
-  for (const m of all) {
-    const p = m.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv));
-  }
-  const pad = 0.06, aspect = W / DRAW_H;
-  let w = b.max.x - b.min.x + pad * 2, h = b.max.y - b.min.y + pad * 2;
-  if (w / h > aspect) h = w / aspect; else w = h * aspect;
-  const cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2;
-  Object.assign(cam, { left: cx - w / 2, right: cx + w / 2, top: cy + h / 2, bottom: cy - h / 2 });
-  cam.near = -b.max.z - 0.05; cam.far = -b.min.z + 0.05; cam.updateProjectionMatrix();
-
-  // render the white pieces with their real materials, lit like the board
-  s.environment = legendEnv; s.environmentIntensity = 0.8;
-  const key = new THREE.DirectionalLight('#fff6ea', 2.2); key.position.copy(cam.position).add(new THREE.Vector3(3, 6, 0));
-  s.add(key, new THREE.HemisphereLight('#ffffff', '#b8b0a4', 0.6));
-  lineRenderer.render(s, cam);
-
-  // compose: render on top, letters underneath
-  const out = document.createElement('canvas'); out.width = W; out.height = H;
-  const g = out.getContext('2d');
-  g.drawImage(lineRenderer.domElement, 0, 0);
-  g.fillStyle = '#1b1b1b'; g.font = '44px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  order.forEach(([, label], i) => {
-    const p = meshes[i].getWorldPosition(new THREE.Vector3()).project(cam);
-    g.fillText(label, (p.x + 1) / 2 * W, DRAW_H + LABEL_H / 2);
+    m.updateMatrixWorld(true);
+    const b = new THREE.Box3(), p = m.geometry.attributes.position;
+    for (let k = 0; k < p.count; k++) b.expandByPoint(v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+    all.union(b); items.push({ m, b, side, i, label });
   });
+  const tileW = Math.max(...items.map(t => t.b.max.x - t.b.min.x)) + PAD * 2;
+  const tileH = all.max.y - all.min.y + PAD * 2, cy = (all.min.y + all.max.y) / 2;
+  const TW = Math.floor(W / cols), TH = Math.round(TW * tileH / tileW);
+  const bandH = sides.length * TH + LABEL_H;
+
+  const out = document.createElement('canvas'); out.width = W; out.height = typeRows * bandH;
+  const g = out.getContext('2d');
+  g.fillStyle = '#1b1b1b'; g.font = '40px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lineRenderer.setSize(TW, TH, false);
+  for (const t of items) {
+    const cx = (t.b.min.x + t.b.max.x) / 2;
+    Object.assign(cam, { left: cx - tileW / 2, right: cx + tileW / 2, top: cy + tileH / 2, bottom: cy - tileH / 2,
+                         near: -all.max.z - 0.05, far: -all.min.z + 0.05 });
+    cam.updateProjectionMatrix();
+    s.add(t.m); lineRenderer.render(s, cam); s.remove(t.m);
+    const col = t.i % cols, band = Math.floor(t.i / cols), x = col * TW, y = band * bandH + sides.indexOf(t.side) * TH;
+    g.drawImage(lineRenderer.domElement, x, y);
+    if (t.side === sides[sides.length - 1]) g.fillText(t.label, x + TW / 2, band * bandH + sides.length * TH + LABEL_H / 2);
+  }
   const box = document.getElementById('legend');
   box.innerHTML = `<img alt="Pieces: King, Queen, Rook, Bishop, Knight, Pawn" src="${out.toDataURL()}">`;
 }

@@ -212,7 +212,13 @@
             }
           }
         }
-      }
+      },
+      "legendView": [
+        0.0,
+        3.0,
+        0.45
+      ],
+      "legendColumns": 3
     },
     {
       "id": "whiteread",
@@ -226,29 +232,40 @@
       "materials": {
         "w": {
           "vertexColors": true,
-          "roughness": 0.5
+          "vertexMaterial": true,
+          "roughness": 0.6
         },
         "b": {
           "vertexColors": true,
-          "roughness": 0.5
+          "vertexMaterial": true,
+          "roughness": 0.6
         }
       },
       "board": {
         "style": "patchwork",
         "seed": 23,
-        "thickness": 0.16,
+        "thickness": 0.3,
         "border": 0,
+        "pile": 0.024,
         "edge": {
-          "color": "#5a2c1c",
-          "roughness": 0.45
+          "color": "#3e2418",
+          "roughness": 0.4
         },
         "frame": {
-          "width": 0.14,
-          "lip": 0.04,
+          "width": 0.13,
+          "lip": 0.05,
           "material": {
-            "color": "#5a2c1c",
-            "roughness": 0.45
+            "color": "#3e2418",
+            "roughness": 0.4
           }
+        },
+        "crate": {
+          "w": 10.4,
+          "d": 5.6,
+          "h": 2.6,
+          "rot": -9,
+          "x": 0.3,
+          "z": 0.2
         }
       },
       "legend": {
