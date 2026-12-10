@@ -1,0 +1,260 @@
+{
+  "sets": [
+    {
+      "id": "bauhaus",
+      "name": "Bauhaus",
+      "designer": "Josef Hartwig",
+      "year": 1924,
+      "note": "Each piece shows how it moves: the cube pawn and rook move straight, the bishop's X moves diagonally, the knight is an L.",
+      "file": "sets/bauhaus/pieces.glb",
+      "scale": 1.0,
+      "rotate": {
+        "knight": 0
+      },
+      "materials": {
+        "w": {
+          "texture": {
+            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+            "normalMap": "sets/textures/oak_veneer_01_nor_gl_1k.jpg",
+            "tint": "#ffe9c4",
+            "repeat": 0.5,
+            "grain": 0.4,
+            "normalScale": 0.12,
+            "roughness": 0.58
+          }
+        },
+        "b": {
+          "texture": {
+            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+            "normalMap": "sets/textures/fine_grained_wood_nor_gl_1k.jpg",
+            "tint": "#5a524c",
+            "repeat": 0.5,
+            "grain": 0.4,
+            "normalScale": 0.08,
+            "roughness": 0.5
+          }
+        }
+      },
+      "credits": "Wood textures: oak_veneer_01 and fine_grained_wood from Poly Haven (CC0).",
+      "board": {
+        "thickness": 0.32,
+        "border": 0.14,
+        "light": {
+          "texture": {
+            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+            "tint": "#fff4dc",
+            "repeat": 0.5,
+            "grain": 0.35,
+            "roughness": 0.6
+          }
+        },
+        "dark": {
+          "texture": {
+            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+            "tint": "#2a2622",
+            "repeat": 0.5,
+            "grain": 0.3,
+            "roughness": 0.55
+          }
+        },
+        "edge": {
+          "texture": {
+            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+            "tint": "#ffeccc",
+            "repeat": 0.5,
+            "grain": 0.45,
+            "roughness": 0.6
+          }
+        }
+      }
+    },
+    {
+      "id": "manray",
+      "name": "Man Ray",
+      "designer": "Man Ray",
+      "year": 1920,
+      "note": "Pure solids: a pyramid king, a cone queen, a vase bishop, a rounded-block knight, a cube rook, ball pawns.",
+      "file": "sets/manray/pieces.glb",
+      "scale": 1.0,
+      "rotate": {
+        "knight": 90
+      },
+      "materials": {
+        "w": {
+          "color": "#d6ccb4",
+          "metalness": 1.0,
+          "roughness": 0.32,
+          "envMapIntensity": 1.5
+        },
+        "b": {
+          "color": "#c8703c",
+          "metalness": 1.0,
+          "roughness": 0.28,
+          "envMapIntensity": 1.5
+        }
+      },
+      "board": {
+        "thickness": 0.26,
+        "border": 0.06,
+        "light": {
+          "color": "#8fb6c4",
+          "physical": true,
+          "roughness": 0.5,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.03
+        },
+        "dark": {
+          "color": "#9cba55",
+          "physical": true,
+          "roughness": 0.5,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.03
+        },
+        "edge": {
+          "color": "#bdb6a6",
+          "metalness": 1.0,
+          "roughness": 0.35
+        },
+        "frame": {
+          "width": 0.34,
+          "lip": 0.07,
+          "material": {
+            "color": "#cfc8b8",
+            "metalness": 1.0,
+            "roughness": 0.3,
+            "envMapIntensity": 1.3
+          }
+        }
+      }
+    },
+    {
+      "id": "mackie",
+      "name": "Amorphous Organic",
+      "designer": "Alastair Mackie",
+      "year": 2003,
+      "note": "Amber cylinders, each holding a single insect: ant pawns, beetle rooks, grasshopper knights, wasp bishops, a bee queen and a stag-beetle king.",
+      "file": "sets/mackie/pieces.glb",
+      "scale": 1.0,
+      "rotate": {},
+      "materials": {
+        "w": {
+          "physical": true,
+          "color": "#ffe2a8",
+          "transmission": 1.0,
+          "thickness": 0.45,
+          "ior": 1.54,
+          "attenuationColor": "#e8a23a",
+          "attenuationDistance": 0.6,
+          "roughness": 0.04,
+          "metalness": 0.0,
+          "specularIntensity": 1.0,
+          "envMapIntensity": 1.3
+        },
+        "b": {
+          "physical": true,
+          "color": "#9a7038",
+          "transmission": 1.0,
+          "thickness": 0.45,
+          "ior": 1.54,
+          "attenuationColor": "#e3b470",
+          "attenuationDistance": 0.6,
+          "roughness": 0.04,
+          "metalness": 0.0,
+          "specularIntensity": 1.0,
+          "envMapIntensity": 1.3
+        },
+        "inner": {
+          "color": "#140c06",
+          "roughness": 0.45
+        }
+      },
+      "board": {
+        "thickness": 0.36,
+        "border": 0.04,
+        "gap": 0.018,
+        "gapMaterial": {
+          "color": "#c9c6c0",
+          "emissive": "#c9c6c0",
+          "emissiveIntensity": 0.35,
+          "roughness": 0.8
+        },
+        "light": {
+          "color": "#ffffff",
+          "emissive": "#fffaf0",
+          "emissiveIntensity": 0.75,
+          "roughness": 0.85
+        },
+        "dark": {
+          "color": "#ece9e2",
+          "emissive": "#f3eee4",
+          "emissiveIntensity": 0.5,
+          "roughness": 0.85
+        },
+        "edge": {
+          "texture": {
+            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+            "tint": "#4a3d34",
+            "repeat": 0.5,
+            "grain": 0.5,
+            "roughness": 0.55
+          }
+        },
+        "frame": {
+          "width": 0.55,
+          "lip": 0.09,
+          "material": {
+            "texture": {
+              "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+              "tint": "#4a3d34",
+              "repeat": 0.5,
+              "grain": 0.5,
+              "roughness": 0.5
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "whiteread",
+      "name": "Modern Chess Set",
+      "designer": "Rachel Whiteread",
+      "year": 2005,
+      "note": "Doll's-house furniture. White is the kitchen: cookers for king and queen, standard lamps, ironing boards, sink units, and bins, buckets and pans for pawns. Black is the living room: fridge and wardrobe, dressing table and desk, televisions, heater and radiator, with chairs for pawns. The board is offcuts of lino and carpet.",
+      "file": "sets/whiteread/pieces.glb",
+      "scale": 1.2,
+      "rotate": {},
+      "materials": {
+        "w": {
+          "vertexColors": true,
+          "roughness": 0.5
+        },
+        "b": {
+          "vertexColors": true,
+          "roughness": 0.5
+        }
+      },
+      "board": {
+        "style": "patchwork",
+        "seed": 23,
+        "thickness": 0.16,
+        "border": 0,
+        "edge": {
+          "color": "#5a2c1c",
+          "roughness": 0.45
+        },
+        "frame": {
+          "width": 0.14,
+          "lip": 0.04,
+          "material": {
+            "color": "#5a2c1c",
+            "roughness": 0.45
+          }
+        }
+      },
+      "legend": {
+        "wp": "c2",
+        "bp": "b7"
+      }
+    }
+  ]
+}

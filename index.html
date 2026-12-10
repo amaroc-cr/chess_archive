@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designer Chess</title>
+<style>
+  :root { --bg:#ecebe7; --ink:#1b1b1b; --muted:#6b6862; --panel:rgba(255,255,255,.82); --accent:#c8102e; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; overflow:hidden; }
+  #view { position:fixed; inset:0; }
+  #panel { position:fixed; top:16px; left:16px; width:260px; padding:16px; background:var(--panel);
+    backdrop-filter:blur(8px); border-radius:4px; box-shadow:0 2px 16px rgba(0,0,0,.08); }
+  h1 { margin:0 0 2px; font-size:20px; letter-spacing:-.01em; }
+  .set-meta { color:var(--muted); margin-bottom:12px; }
+  .set-note { color:var(--muted); font-size:12px; margin:8px 0 12px; }
+  label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:10px 0 4px; }
+  select, button { font:inherit; width:100%; padding:7px 8px; border:1px solid #c9c6bf; background:#fff; border-radius:3px; color:var(--ink); }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--ink); }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  #status { margin-top:14px; padding-top:12px; border-top:1px solid #d8d5ce; font-weight:600; }
+  #status .accent { color:var(--accent); }
+  #moves { margin-top:6px; font-size:12px; color:var(--muted); max-height:120px; overflow:auto; font-family:ui-monospace,Consolas,monospace; }
+  .tabs { display:flex; gap:0; margin:4px 0 4px; border-bottom:1px solid #d8d5ce; }
+  .tabs button { width:auto; flex:1; border:0; border-bottom:2px solid transparent; border-radius:0; background:none;
+    padding:6px 0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:-1px; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--ink); }
+  .tabs button:hover { border-color:transparent; color:var(--ink); }
+  .tabs button[aria-selected="true"]:hover { border-bottom-color:var(--ink); }
+  [hidden] { display:none !important; }
+  #legend { margin:14px 0 4px; }
+  #legend img { display:block; width:100%; height:auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  #fold { width:28px; height:28px; padding:0; flex:none; display:grid; place-items:center; border-color:transparent; background:none; color:var(--muted); }
+  #fold:hover { color:var(--ink); border-color:#c9c6bf; }
+  #fold svg { transition:transform .25s ease; }
+  #panel.folded #fold svg { transform:rotate(180deg); }
+  #fold-body { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
+  .fold-inner { overflow:hidden; min-height:0; }
+  #panel.folded #fold-body { grid-template-rows:0fr; }
+  #panel.folded .set-meta { margin-bottom:0; }
+  #panel { transition:width .3s ease; }
+  #panel.folded { width:auto; min-width:220px; max-width:320px; }
+  #mini-status { display:none; margin-top:6px; font-weight:600; font-size:13px; }
+  #mini-status .accent { color:var(--accent); }
+  #panel.folded #mini-status { display:block; }
+  @media (max-width:600px){ #panel{ left:8px; right:8px; top:8px; width:auto; padding:12px; } #moves{ max-height:48px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "chess.js": "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <div class="head">
+    <div>
+      <h1 id="set-name">Designer Chess</h1>
+      <div class="set-meta" id="set-meta"></div>
+      <div id="mini-status" aria-live="polite"></div>
+    </div>
+    <button id="fold" aria-expanded="true" aria-controls="fold-body" title="Hide menu">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </div>
+  <div id="fold-body"><div class="fold-inner">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-game" aria-selected="true" aria-controls="pane-game">Game</button>
+    <button role="tab" id="tab-pieces" aria-selected="false" aria-controls="pane-pieces">Pieces</button>
+  </div>
+  <div id="pane-pieces" role="tabpanel" hidden>
+    <div id="legend"></div>
+  </div>
+  <div id="pane-game" role="tabpanel">
+  <label for="set">Chess set</label>
+  <select id="set"></select>
+  <div class="set-note" id="set-note"></div>
+  <label for="mode">Opponent</label>
+  <select id="mode">
+    <option value="human">Two players, one screen</option>
+    <option value="ai">Computer plays Black</option>
+  </select>
+  <div class="row">
+    <button id="new">New game</button>
+    <button id="undo">Undo</button>
+  </div>
+  <div id="status">White to move</div>
+  <div id="moves"></div>
+  </div>
+  </div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
