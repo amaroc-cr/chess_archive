@@ -233,79 +233,228 @@ function paperBoardTexture(c) {
 }
 
 // Whiteread-style board: every square a different offcut of lino or carpet.
-// Light squares are lino: flat, saturated, faintly flecked. Dark squares are carpet: muted,
-// small-scale patterns softened into a pile. Returns one texture atlas (8 x 8 cells) plus maps.
-function patchworkAtlas(c) {
-  const S = 192, N = S * 8;
+// Whiteread-style board: every square a different offcut of lino or carpet.
+// Dark squares are carpet (pile, patterns), light squares lino (smooth, marbled).
+function patchworkMaterial(c) {
+  const S = 160, N = S * 8;
   const mk = () => { const cv = document.createElement('canvas'); cv.width = cv.height = N; return [cv, cv.getContext('2d')]; };
   const [colCv, g] = mk(), [bumpCv, bg] = mk(), [roughCv, rg] = mk();
   let seed = c.seed || 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pick = (a) => a[Math.floor(rnd() * a.length)];
-  const shuffled = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const LINO = c.lino || ['#d9a42e', '#6fbf9f', '#d95f42', '#7fa8d6', '#a9a2d6', '#e6d9b8', '#ecd270', '#8f928f', '#56687a',
-    '#dc9a90', '#9fb985', '#e4e2da', '#3f9283', '#c9a035', '#e0a860', '#b0443a', '#8cc0c4', '#6e8bb0', '#c99ab8',
-    '#b8d09a', '#efd890', '#dd8550', '#74b495', '#c95e50', '#9bb8e0', '#e2bd48', '#5f8f78', '#e8c0a8', '#5fb39a', '#e07050', '#9f9ad0', '#4f7fb8']
-  const CARPET = c.carpet || ['#8e2e2a', '#a24a2e', '#6a4a32', '#6f6a3a', '#2e3e5a', '#2f6a66', '#5a6a7a', '#a8862e', '#6e2430',
-    '#a8946e', '#4a4744', '#7a3a3a', '#3d5a4a', '#8a6a4a', '#5a4a6a', '#9a5a3a', '#7a7a6a', '#b07850', '#4a5a3a', '#6a3a2a',
-    '#3a4a6a', '#8a7a5a', '#5e3a46', '#9a8a6a', '#2f4f4f', '#b0905a', '#6a5a4a', '#8a3a2e', '#4e6a7a', '#7a6a3a', '#5a3a2a', '#9a6a5a'];
-  const lino = shuffled(LINO), carpets = shuffled(CARPET);
-  const cells = [];
+  const LINO = c.lino || ['#e2ddd2', '#9cc2ca', '#78a99f', '#cdbb9c', '#a7b4cf', '#e3d6bb', '#55687a', '#c98378', '#93b293', '#bccbd6', '#d8b9a6', '#e9e5dc', '#d2665c'];
+  const CARPET = c.carpet || ['#a2393a', '#56688a', '#6f7d52', '#7e5436', '#bf9b44', '#467f7b', '#85817c', '#946629', '#3a5672', '#8c2c36', '#646f78', '#a9946e', '#c0473f'];
+  const kinds = [];
   for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
     const x = f * S, y = (7 - r) * S, carpet = (f + r) % 2 === 0;
-    cells.push({ f, r, x, y, carpet });
+    kinds.push([x, y, carpet]);
     g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
     if (!carpet) {
-      g.fillStyle = lino.pop() || pick(LINO); g.fillRect(x, y, S, S);
-      for (let i = 0; i < 260; i++) {           // fine chips pressed into the lino
-        g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)';
-        g.fillRect(x + rnd() * S, y + rnd() * S, 1 + rnd() * 3, 1 + rnd() * 2);
+      const base = pick(LINO); g.fillStyle = base; g.fillRect(x, y, S, S);
+      // marbling: soft streaks a little lighter and darker than the base
+      for (let i = 0; i < 14; i++) {
+        g.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.04)';
+        g.lineWidth = 1 + rnd() * 6; g.beginPath();
+        g.moveTo(x + rnd() * S, y + rnd() * S);
+        g.bezierCurveTo(x + rnd() * S, y + rnd() * S, x + rnd() * S, y + rnd() * S, x + rnd() * S, y + rnd() * S); g.stroke();
       }
-      if (rnd() < 0.35) {                       // a worn patch or old glue mark
-        g.fillStyle = 'rgba(90,70,50,0.10)'; g.beginPath();
-        g.ellipse(x + S * (0.25 + rnd() * 0.5), y + S * (0.25 + rnd() * 0.5), 10 + rnd() * 30, 6 + rnd() * 20, rnd() * 3, 0, 7); g.fill();
+      if (rnd() < 0.4) {   // worn patch / old glue mark
+        g.fillStyle = 'rgba(120,100,70,0.12)'; g.beginPath();
+        g.ellipse(x + S * (0.3 + rnd() * 0.4), y + S * (0.3 + rnd() * 0.4), 8 + rnd() * 26, 6 + rnd() * 18, rnd() * 3, 0, 7); g.fill();
       }
     } else {
-      const base = carpets.pop() || pick(CARPET), acc = pick(CARPET), acc2 = pick(['#d9c8a0', '#c9b080', '#b8a890', '#e0d0b0', '#a89070', '#3a302a']);
+      const base = pick(CARPET), acc = pick(CARPET), acc2 = pick(['#d9ccb0', '#3a3230', '#c9a85a', '#bdb3a6']);
       g.fillStyle = base; g.fillRect(x, y, S, S);
-      g.filter = 'blur(1.2px)';
       const kind = Math.floor(rnd() * 5);
-      if (kind === 0) {          // traditional floral: small rosettes and leaves, low contrast
-        for (let i = 0; i < 26; i++) {
-          const cx = x + rnd() * S, cy = y + rnd() * S, rr = 4 + rnd() * 7;
-          g.fillStyle = acc; g.globalAlpha = 0.75;
-          for (let k = 0; k < 5; k++) { const a2 = k * 1.256 + rnd(); g.beginPath(); g.ellipse(cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, rr * 0.55, rr * 0.3, a2, 0, 7); g.fill(); }
-          g.fillStyle = acc2; g.beginPath(); g.arc(cx, cy, rr * 0.35, 0, 7); g.fill();
+      if (kind === 0) {          // floral
+        for (let i = 0; i < 11; i++) {
+          const cx = x + rnd() * S, cy = y + rnd() * S, rr = 5 + rnd() * 10;
+          g.fillStyle = acc2; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rr * 0.6, rr * 0.35, a, 0, 7); g.fill(); }
+          g.fillStyle = acc; g.beginPath(); g.arc(cx, cy, rr * 0.45, 0, 7); g.fill();
         }
-      } else if (kind === 1) {   // heather fleck: three colours of fine dots
-        const cs = [acc, acc2, pick(CARPET)];
-        for (let i = 0; i < 5200; i++) { g.fillStyle = cs[i % 3]; g.globalAlpha = 0.5; g.fillRect(x + rnd() * S, y + rnd() * S, 2, 2); }
+      } else if (kind === 1) {   // tweed speckle
+        for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? acc : acc2; g.globalAlpha = 0.55; g.fillRect(x + rnd() * S, y + rnd() * S, 2, 2); }
+        g.globalAlpha = 1;
       } else if (kind === 2) {   // swirls
-        g.strokeStyle = acc2; g.lineWidth = 3; g.globalAlpha = 0.6;
-        for (let i = 0; i < 14; i++) { const cx = x + rnd() * S, cy = y + rnd() * S; for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(cx, cy, k * 5, rnd() * 3, rnd() * 3 + 3.5); g.stroke(); } }
-      } else if (kind === 3) {   // paisley / damask blotches in two tones
-        for (let i = 0; i < 18; i++) {
-          g.fillStyle = i % 2 ? acc : acc2; g.globalAlpha = 0.45;
-          g.beginPath(); g.ellipse(x + rnd() * S, y + rnd() * S, 6 + rnd() * 16, 4 + rnd() * 9, rnd() * 3, 0, 7); g.fill();
-        }
-      } else {                   // plain loop pile with a faint stripe
-        g.strokeStyle = acc; g.globalAlpha = 0.25; g.lineWidth = 2;
-        for (let i = 0; i < S; i += 5) { g.beginPath(); g.moveTo(x, y + i); g.lineTo(x + S, y + i + (rnd() - 0.5) * 3); g.stroke(); }
+        g.strokeStyle = acc2; g.lineWidth = 3; g.globalAlpha = 0.7;
+        for (let i = 0; i < 6; i++) { const cx = x + rnd() * S, cy = y + rnd() * S; for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(cx, cy, k * 6, rnd() * 3, rnd() * 3 + 3.5); g.stroke(); } }
+        g.globalAlpha = 1;
+      } else if (kind === 3) {   // corded stripes
+        g.strokeStyle = acc; g.globalAlpha = 0.5; g.lineWidth = 3;
+        for (let i = 0; i < S; i += 7) { g.beginPath(); g.moveTo(x, y + i); g.lineTo(x + S, y + i + (rnd() - 0.5) * 3); g.stroke(); }
+        g.globalAlpha = 1;
+      } else {                   // damask blotches
+        g.fillStyle = acc; g.globalAlpha = 0.65;
+        for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(x + rnd() * S, y + rnd() * S, 6 + rnd() * 22, 5 + rnd() * 14, rnd() * 3, 0, 7); g.fill(); }
+        g.globalAlpha = 1;
       }
-      g.filter = 'none'; g.globalAlpha = 1;
     }
     g.restore();
   }
-  // pile and grain
+  // pile and grain: carpet gets strong per-pixel noise and bump, lino almost none
   const img = g.getImageData(0, 0, N, N), d = img.data;
   const bimg = bg.createImageData(N, N), bd = bimg.data, rimg = rg.createImageData(N, N), rd = rimg.data;
-  for (const { x: x0, y: y0, carpet } of cells) {
+  for (const [x0, y0, carpet] of kinds) {
+    for (let y = y0; y < y0 + S; y++) for (let x = x0; x < x0 + S; x++) {
+      const i = (y * N + x) * 4, edge = x - x0 < 2 || y - y0 < 2 || x0 + S - x <= 2 || y0 + S - y <= 2;
+      const n = carpet ? (rnd() - 0.5) * 0.32 : (rnd() - 0.5) * 0.03;
+      const k = edge ? 0.55 : 1 + n;
+      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+      const b = edge ? 40 : carpet ? 150 + rnd() * 105 : 120;
+      bd[i] = bd[i + 1] = bd[i + 2] = b; bd[i + 3] = 255;
+      rd[i] = rd[i + 1] = rd[i + 2] = carpet ? 255 : 95; rd[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0); bg.putImageData(bimg, 0, 0); rg.putImageData(rimg, 0, 0);
+  const tex = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+  return new THREE.MeshStandardMaterial({ map: tex(colCv, true), bumpMap: tex(bumpCv), bumpScale: c.bumpScale ?? 1.2, roughnessMap: tex(roughCv), roughness: 1 });
+}
+
+// Light squares are lino offcuts: plain flat colour with only a faint stain or mark. Dark squares
+// are carpet offcuts in a few simple kinds read off the photographs: plain plush, fine fleck,
+// faded florals that read as a few soft blotches, the odd spiral, cord and sisal. A tufted pile
+// softens all of it. Returns one 8 x 8 texture atlas plus bump and roughness maps.
+function patchworkAtlas(c) {
+  const S = 256, N = S * 8;
+  const mk = () => { const cv = document.createElement('canvas'); cv.width = cv.height = N; return [cv, cv.getContext('2d', { willReadFrequently: true })]; };
+  const [colCv, g] = mk(), [bumpCv, bg] = mk(), [roughCv, rg] = mk();
+  let seed = c.seed || 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const shuffled = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const shade = (hex, k) => {   // k > 0 lightens towards white, k < 0 darkens
+    const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)));
+    return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
+  };
+  const W = (k) => k * S;      // sizes relative to one square
+  // lino colours from the photographs
+  const LINO = c.lino || ['#efece4', '#ece0c4', '#b4cfe4', '#86b0da', '#6a7f98', '#d9776a', '#e2aaa0', '#62b0a8', '#a6d8c8', '#a8b8a0',
+    '#e8d25e', '#f0cc9c', '#c2bce0', '#a8aaa8', '#9fb0dc', '#f2d2b0', '#5c8cc8', '#8fd0d0', '#efece4', '#e4e8ea', '#c8605a', '#f4eee0',
+    '#b8dcd4', '#e9b8b0', '#cfd8e8', '#d8c8a8', '#7ab8b0', '#ecd890', '#f0e6d2', '#94a8c4', '#e0a888', '#c4d4bc'];
+  // carpets: [kind, ground, ...other colours]. 0 plain plush, 1 fleck, 2 faded floral blotches, 3 spiral, 4 cord / sisal
+  const CARPETS = c.carpets || [
+    [0, '#b8302c'], [0, '#3f8f8a'], [0, '#9a9a98'], [0, '#7f2a26'], [0, '#9fc8bc'], [0, '#2f5f5a'], [0, '#c9c6c0'], [0, '#8a9a7a'], [0, '#a8463a'],
+    [1, '#5a7ab0', '#e8ecf0', '#2e4a80'], [1, '#b04a3a', '#e8d8c0', '#6a2a24'], [1, '#8a8682', '#d8d4cc', '#4a4644'], [1, '#c0503a', '#6a8a4a', '#efe2c8'],
+    [1, '#b48a6a', '#e8dcc8', '#5a3a2a'], [1, '#7a7270', '#c8b8a8', '#3a3432'], [1, '#4a6a5a', '#c8d0c0', '#2a3a32'],
+    [2, '#b42e2e', '#e89a96'], [2, '#d8c8a8', '#7a4a2a', '#a8784a'], [2, '#3e5a8a', '#d8ccb0', '#1e2e50'], [2, '#2a2420', '#c8a050', '#8a2a20'],
+    [2, '#c8b478', '#6a4a28'], [2, '#6a4a30', '#d8b878', '#3a2a1a'], [2, '#e8a090', '#f6d0c4'], [2, '#d8d0c0', '#3a6a9a', '#1e3a6a'],
+    [3, '#e2d8c0', '#6a4a30'], [3, '#d89080', '#f4c8bc'],
+    [4, '#b08a2a', '#7a5a18'], [4, '#8a5a2a', '#5a3818'], [4, '#c09a5a', '#7a5a30'], [4, '#c8b03a', '#8a7a20'],
+    [0, '#5a3a5a'], [1, '#a06aa0', '#e8d0e0', '#5a3a5a'],
+  ];
+  const lino = shuffled(LINO), carpets = shuffled(CARPETS);
+  const cells = [];
+  const blob = (cx, cy, r) => {   // an irregular soft-edged blob, like a faded flower or leaf
+    const n = 9, pts = [];
+    for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n, rr = r * (0.6 + rnd() * 0.6); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * (0.6 + rnd() * 0.5)]); }
+    g.beginPath(); g.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2);
+    for (let k = 0; k < n; k++) { const p = pts[k], q = pts[(k + 1) % n]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    g.fill();
+  };
+
+  for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+    // a set may map every square by hand: ['l', colour, mark] for lino, ['c', kind, ground, accent, accent2, mark] for carpet
+    const spec = c.squares?.[String.fromCharCode(97 + f) + (r + 1)];
+    const x = f * S, y = (7 - r) * S, carpet = spec ? spec[0] === 'c' : (f + r) % 2 === 0;
+    const cell = { f, r, x, y, carpet, kind: -1 };
+    cells.push(cell);
+    g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip();
+    const R = () => x + (rnd() * 1.4 - 0.2) * S, Ry = () => y + (rnd() * 1.4 - 0.2) * S;   // positions may fall off the offcut
+    if (!carpet) {
+      const base = spec?.[1] || lino.pop() || pick(LINO);
+      g.fillStyle = base; g.fillRect(x, y, S, S);
+      g.filter = 'blur(12px)';                  // barely-there clouding
+      for (let i = 0; i < 8; i++) { g.globalAlpha = 0.08; g.fillStyle = shade(base, rnd() < 0.5 ? 0.3 : -0.12); g.beginPath(); g.arc(R(), Ry(), W(0.1 + rnd() * 0.2), 0, 7); g.fill(); }
+      g.filter = 'blur(1.5px)';
+      const m = spec ? ({ stain: 0.1, ghost: 0.3, spots: 0.5, ring: 2 }[spec[2]] ?? 1) : rnd();
+      if (m === 2) { g.globalAlpha = 0.22; g.strokeStyle = shade(base, -0.45); g.lineWidth = W(0.012); g.beginPath(); g.arc(x + W(0.3 + rnd() * 0.4), y + W(0.3 + rnd() * 0.4), W(0.07 + rnd() * 0.06), 0, 7); g.stroke(); }
+      if (m < 0.25) {                           // a faint stain where glue or a spill sat
+        g.globalAlpha = 0.14; g.fillStyle = shade(base, -0.4);
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x + W(0.3 + rnd() * 0.4), y + W(0.3 + rnd() * 0.4), W(0.03 + rnd() * 0.07), W(0.02 + rnd() * 0.05), rnd() * 3, 0, 7); g.fill(); }
+      } else if (m < 0.4) {                     // a ghost outline of whatever stood there before
+        g.globalAlpha = 0.16; g.strokeStyle = shade(base, -0.35); g.lineWidth = 1.5;
+        g.strokeRect(x + W(0.2 + rnd() * 0.15), y + W(0.25 + rnd() * 0.15), W(0.35 + rnd() * 0.2), W(0.3 + rnd() * 0.2));
+      } else if (m < 0.55) {                    // a few pale spots
+        g.globalAlpha = 0.35; g.fillStyle = shade(base, 0.5);
+        for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + W(0.15 + rnd() * 0.7), y + W(0.15 + rnd() * 0.7), W(0.01 + rnd() * 0.02), 0, 7); g.fill(); }
+      }
+      g.filter = 'none';
+      g.globalAlpha = 0.1; g.strokeStyle = 'rgb(60,45,30)'; g.lineWidth = 3; g.strokeRect(x + 1, y + 1, S - 2, S - 2);   // cut edge
+      g.globalAlpha = 1;
+    } else {
+      const [kind, ground, a = shade(ground, 0.3), b = shade(ground, -0.3), mark] = spec ? spec.slice(1) : (carpets.pop() || pick(CARPETS));
+      cell.kind = kind;
+      g.fillStyle = ground; g.fillRect(x, y, S, S);
+      if (kind === 0) {                         // plain plush: only the nap shading changes
+        g.filter = 'blur(14px)';
+        for (let i = 0; i < 6; i++) { g.globalAlpha = 0.18; g.fillStyle = shade(ground, rnd() < 0.5 ? 0.12 : -0.15); g.beginPath(); g.arc(R(), Ry(), W(0.15 + rnd() * 0.25), 0, 7); g.fill(); }
+      } else if (kind === 1) {                  // fleck: fine dots of two or three yarns
+        for (let i = 0; i < 7000; i++) { g.globalAlpha = 0.85; g.fillStyle = i % 3 === 2 ? b : a; if (i % 3 === 1 && rnd() < 0.5) continue; g.fillRect(x + rnd() * S, y + rnd() * S, 2, 2); }
+      } else if (kind === 2) {                  // faded floral: a few large soft blotches
+        g.filter = 'blur(2px)';
+        for (let i = 0, n = 2 + Math.floor(rnd() * 2); i < n; i++) {     // a flower: a ring of petal blotches round a dark heart
+          const cx = x + W(0.1 + rnd() * 0.8), cy = y + W(0.1 + rnd() * 0.8), rr = W(0.26 + rnd() * 0.12), k0 = rnd() * 6;
+          g.fillStyle = a; for (let k = 0; k < 5; k++) blob(cx + Math.cos(k0 + k * 1.26) * rr * 0.62, cy + Math.sin(k0 + k * 1.26) * rr * 0.62, rr * 0.5);
+          g.fillStyle = b; blob(cx, cy, rr * 0.35);
+        }
+        for (let i = 0, n = 4 + Math.floor(rnd() * 3); i < n; i++) {     // leaves and sprays between
+          g.fillStyle = rnd() < 0.6 ? a : b; g.save(); const lx = R(), ly = Ry(); g.translate(lx, ly); g.rotate(rnd() * 6.3); g.scale(1, 0.4); blob(0, 0, W(0.18 + rnd() * 0.1)); g.restore();
+        }
+      } else if (kind === 3) {                  // spirals in a broad stroke
+        g.strokeStyle = b; g.lineCap = 'round'; g.lineWidth = W(0.065);
+        const ox = rnd() * W(0.2);
+        for (let i = -1; i < 3; i++) for (let j = -1; j < 3; j++) {       // big interlocking spirals on a grid, cropped
+          const cx = x + ox + W(0.55) * i + (j % 2 ? W(0.27) : 0), cy = y + W(0.5) * j + W(0.25), sgn = (i + j) % 2 ? 1 : -1;
+          g.beginPath();
+          for (let t = 0.5; t < 3.2 * Math.PI; t += 0.1) { const rr = W(0.024) * t; const px = cx + Math.cos(sgn * t) * rr, py = cy + Math.sin(sgn * t) * rr; t < 0.55 ? g.moveTo(px, py) : g.lineTo(px, py); }
+          g.stroke();
+        }
+        g.lineCap = 'butt';
+      } else if (kind === 5) {                  // patterned rug with a border band along one edge
+        g.filter = 'blur(2px)';
+        for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? b : a; g.save(); g.translate(R(), y + W(rnd() * 0.65)); g.rotate(rnd() * 6.3); g.scale(1, 0.5); blob(0, 0, W(0.14 + rnd() * 0.1)); g.restore(); }
+        g.filter = 'none'; g.fillStyle = a; g.fillRect(x, y + W(0.72), S, W(0.2));
+        g.fillStyle = b; for (let k = 0; k < 9; k++) { g.beginPath(); g.arc(x + W(0.06 + k * 0.11), y + W(0.82), W(0.035), 0, 7); g.fill(); }
+        g.fillStyle = ground; g.fillRect(x, y + W(0.92), S, W(0.08));
+      } else if (kind === 6) {                  // loop pile: little rows of loops
+        for (let j = 0; j < S; j += 6) for (let i = (j / 6) % 2 * 3; i < S; i += 6) { g.globalAlpha = 0.55; g.fillStyle = b; g.fillRect(x + i, y + j, 3, 3); }
+      } else {                                  // cord / sisal: close ribs
+        for (let i = 0; i < S; i += 8) { g.fillStyle = b; g.globalAlpha = 0.6; g.fillRect(x, y + i, S, 3); }
+      }
+      g.filter = 'none'; g.globalAlpha = 1;
+      if (mark === 'x') {
+        g.strokeStyle = 'rgb(60,30,20)'; g.lineCap = 'round'; g.lineWidth = W(0.035); g.globalAlpha = 0.75;
+        g.beginPath(); g.moveTo(x + W(0.3), y + W(0.3)); g.lineTo(x + W(0.68), y + W(0.62)); g.moveTo(x + W(0.66), y + W(0.28)); g.lineTo(x + W(0.36), y + W(0.66)); g.stroke();
+        g.beginPath(); g.arc(x + W(0.72), y + W(0.7), W(0.035), 0, 7); g.fillStyle = 'rgb(60,30,20)'; g.fill(); g.lineCap = 'butt'; g.globalAlpha = 1;
+      } else if (mark === 'dent') {
+        g.strokeStyle = 'rgb(90,85,95)'; g.lineWidth = W(0.03); g.globalAlpha = 0.55; g.filter = 'blur(2px)';
+        g.beginPath(); g.arc(x + W(0.5), y + W(0.55), W(0.2), Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.filter = 'none'; g.globalAlpha = 1;
+      }
+    }
+    g.restore();
+  }
+
+  // tufting: pull every carpet pixel from a jittered neighbour (fuzzy edges) and shade it by tuft
+  const img = g.getImageData(0, 0, N, N), src = new Uint8ClampedArray(img.data), d = img.data;
+  const bimg = bg.createImageData(N, N), bd = bimg.data, rimg = rg.createImageData(N, N), rd = rimg.data;
+  const T = 3, TS = Math.ceil(S / T) + 1, tufts = new Float32Array(TS * TS);
+  for (const { x: x0, y: y0, carpet, kind } of cells) {
+    const jit = carpet ? (kind === 0 ? 3 : 2) : 0;
+    for (let i = 0; i < tufts.length; i++) tufts[i] = rnd();
     for (let y = y0; y < y0 + S; y++) for (let x = x0; x < x0 + S; x++) {
       const i = (y * N + x) * 4;
-      const n = carpet ? (rnd() - 0.5) * 0.36 : (rnd() - 0.5) * 0.025;
-      d[i] *= 1 + n; d[i + 1] *= 1 + n; d[i + 2] *= 1 + n;
-      const b = carpet ? 120 + rnd() * 135 : 128;
-      bd[i] = bd[i + 1] = bd[i + 2] = b; bd[i + 3] = 255;
-      rd[i] = rd[i + 1] = rd[i + 2] = carpet ? 255 : 125; rd[i + 3] = 255;
+      if (carpet) {
+        const sx = Math.min(x0 + S - 1, Math.max(x0, x + Math.round((rnd() - 0.5) * 2 * jit)));
+        const sy = Math.min(y0 + S - 1, Math.max(y0, y + Math.round((rnd() - 0.5) * 2 * jit)));
+        const j = (sy * N + sx) * 4;
+        const t = tufts[Math.floor((y - y0) / T) * TS + Math.floor((x - x0) / T)];
+        const k = 0.88 + t * 0.22 + (rnd() - 0.5) * 0.1;
+        d[i] = src[j] * k; d[i + 1] = src[j + 1] * k; d[i + 2] = src[j + 2] * k;
+        bd[i] = bd[i + 1] = bd[i + 2] = 70 + t * 150 + rnd() * 35; rd[i] = rd[i + 1] = rd[i + 2] = 255;
+      } else {
+        const n = 1 + (rnd() - 0.5) * 0.03;
+        d[i] *= n; d[i + 1] *= n; d[i + 2] *= n;
+        bd[i] = bd[i + 1] = bd[i + 2] = 128; rd[i] = rd[i + 1] = rd[i + 2] = 92 + rnd() * 20;   // lino: a soft sheen
+      }
+      bd[i + 3] = rd[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0); bg.putImageData(bimg, 0, 0); rg.putImageData(rimg, 0, 0);
@@ -314,71 +463,26 @@ function patchworkAtlas(c) {
   return { mat, cells };
 }
 
-// The printed plywood crate the set travels in, under the board.
-function crateTextures(c) {
-  const ink = c.ink || '#5a3620', ply = c.ply || '#d2b07a';
-  const side = (W, H, long) => {
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-    g.fillStyle = ply; g.fillRect(0, 0, W, H);
-    let sd = long ? 5 : 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 160; i++) {          // birch-ply grain
-      g.strokeStyle = `rgba(120,80,40,${0.05 + rnd() * 0.08})`; g.lineWidth = 1 + rnd() * 2; g.beginPath();
-      const y = rnd() * H; g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + (rnd() - 0.5) * 20, W * 0.7, y + (rnd() - 0.5) * 20, W, y + (rnd() - 0.5) * 10); g.stroke();
-    }
-    g.fillStyle = ink;
-    const band = H * 0.2; g.fillRect(0, 0, W, band);                     // top band with a scalloped edge
-    const sc = H * 0.05; for (let x = sc; x < W; x += sc * 2) { g.beginPath(); g.arc(x, band, sc, 0, Math.PI); g.fill(); }
-    g.fillRect(0, H * 0.86, W, H * 0.14);                                 // bottom band
-    g.fillStyle = ply; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `bold ${Math.round(H * 0.07)}px Georgia, serif`;
-    const line = (c.footer || 'R. WHITEREAD   CLASSIC   HOUSEHOLD   PRODUCTS').split('').join(String.fromCharCode(8202));
-    g.fillText(line, W / 2, H * 0.93);
-    g.fillStyle = ink; g.strokeStyle = ink;
-    if (long) {
-      const ty = H * 0.45;
-      g.lineWidth = H * 0.018; g.save(); g.translate(W * 0.2, ty); g.rotate(-0.04);
-      g.strokeRect(-W * 0.1, -H * 0.1, W * 0.2, H * 0.2);
-      g.font = `italic bold ${Math.round(H * 0.13)}px Georgia, serif`; g.fillText(c.label || 'MODERN', 0, 4); g.restore();
-      g.font = `bold ${Math.round(H * 0.24)}px Georgia, serif`; g.fillText(c.title || 'CHESS SET', W * 0.62, ty + 6);
-    }
-    // a row of furniture drawn in line: chair, armchair, lamp, television, cooker, table, bucket
-    const iy = H * (long ? 0.74 : 0.55), is = H * (long ? 0.09 : 0.16); g.lineWidth = Math.max(2, H * 0.008);
-    const icons = [
-      (x) => { g.strokeRect(x - is * 0.3, iy - is * 0.6, is * 0.6, is * 0.6); g.beginPath(); g.moveTo(x - is * 0.3, iy); g.lineTo(x - is * 0.3, iy + is * 0.5); g.moveTo(x + is * 0.3, iy); g.lineTo(x + is * 0.3, iy + is * 0.5); g.stroke(); },
-      (x) => { g.beginPath(); g.roundRect(x - is * 0.5, iy - is * 0.4, is, is * 0.8, is * 0.2); g.stroke(); g.strokeRect(x - is * 0.3, iy - is * 0.1, is * 0.6, is * 0.3); },
-      (x) => { g.beginPath(); g.moveTo(x - is * 0.3, iy - is * 0.2); g.lineTo(x + is * 0.3, iy - is * 0.2); g.lineTo(x + is * 0.18, iy - is * 0.7); g.lineTo(x - is * 0.18, iy - is * 0.7); g.closePath(); g.moveTo(x, iy - is * 0.2); g.lineTo(x, iy + is * 0.5); g.stroke(); },
-      (x) => { g.strokeRect(x - is * 0.5, iy - is * 0.5, is, is * 0.75); g.beginPath(); g.roundRect(x - is * 0.38, iy - is * 0.38, is * 0.56, is * 0.5, is * 0.1); g.stroke(); },
-      (x) => { g.strokeRect(x - is * 0.4, iy - is * 0.5, is * 0.8, is); g.strokeRect(x - is * 0.28, iy - is * 0.1, is * 0.56, is * 0.45); for (const k of [-0.2, 0, 0.2]) { g.beginPath(); g.arc(x + k * is, iy - is * 0.32, is * 0.05, 0, 7); g.stroke(); } },
-      (x) => { g.beginPath(); g.moveTo(x - is * 0.5, iy - is * 0.2); g.lineTo(x + is * 0.5, iy - is * 0.2); g.moveTo(x - is * 0.4, iy - is * 0.2); g.lineTo(x - is * 0.4, iy + is * 0.5); g.moveTo(x + is * 0.4, iy - is * 0.2); g.lineTo(x + is * 0.4, iy + is * 0.5); g.stroke(); },
-      (x) => { g.beginPath(); g.moveTo(x - is * 0.35, iy - is * 0.3); g.lineTo(x + is * 0.35, iy - is * 0.3); g.lineTo(x + is * 0.25, iy + is * 0.4); g.lineTo(x - is * 0.25, iy + is * 0.4); g.closePath(); g.stroke(); g.beginPath(); g.arc(x, iy - is * 0.3, is * 0.35, Math.PI, 0); g.stroke(); },
-    ];
-    const n = long ? 14 : 6; for (let i = 0; i < n; i++) icons[i % icons.length](W * (i + 0.5) / n);
-    // finger joints at the corners
-    g.fillStyle = 'rgba(80,50,20,0.18)'; const fj = H / 9;
-    for (let k = 0; k < 9; k += 2) { g.fillRect(0, k * fj, H * 0.06, fj); g.fillRect(W - H * 0.06, k * fj + fj, H * 0.06, fj); }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
-  };
-  const top = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = ply; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const m = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.75 });
-  const L = side(2048, Math.round(2048 * c.h / c.w), true), Sd = side(1024, Math.round(1024 * c.h / c.d), false);
-  return [m(Sd), m(Sd), m(top), m(top), m(L), m(L)];
-}
-
 // One solid slab with real thickness; squares are inlaid flush in its top. Options:
 //   thickness, border (flat margin around the squares), edge (slab material),
 //   frame: { material, width, lip } (a raised rim the squares sit inside),
-//   style: 'paper' prints the squares on card instead of inlaying tiles.
+//   style: 'paper' prints the squares on card instead of inlaying tiles; 'patchwork' prints lino and carpet
+//   offcuts flat; 'offcuts' lays them as separate tiles (carpet proud of lino), optionally with a fold.
+let boardToken = 0;
 function buildBoard(c) {
   boardGroup.clear(); squareMeshes.length = 0;
+  const token = ++boardToken;
   const T = c.thickness ?? 0.3, B = c.border ?? 0.2, F = c.frame;
   const inner = 4 + B, outer = inner + (F ? F.width : 0);
   boardSize = { outer, T };
   const edgeMat = makeMaterial(c.edge || '#4a3a2e');
 
-  const slab = new THREE.Mesh(boxUV(new RoundedBoxGeometry(outer * 2, T, outer * 2, 4, Math.min(0.04, T / 4)), 0.35), edgeMat);
-  slab.position.y = -T / 2 - 0.002; slab.castShadow = slab.receiveShadow = true; boardGroup.add(slab);
+  if (!c.model) {
+    const slab = new THREE.Mesh(boxUV(new RoundedBoxGeometry(outer * 2, T, outer * 2, 4, Math.min(0.04, T / 4)), 0.35), edgeMat);
+    slab.position.y = -T / 2 - 0.002; slab.castShadow = slab.receiveShadow = true; boardGroup.add(slab);
+  }
 
-  if (F) {   // raised rim: two long rails and two short ones between them
+  if (F && !c.model) {   // raised rim: two long rails and two short ones between them
     const fm = makeMaterial(F.material), h = T + F.lip, y = F.lip - h / 2;
     const rail = (w, d, x, z) => {
       const m = new THREE.Mesh(boxUV(new RoundedBoxGeometry(w, h, d, 3, 0.02), 0.5), fm);
@@ -386,9 +490,33 @@ function buildBoard(c) {
     };
     rail(outer * 2, F.width, 0, inner + F.width / 2); rail(outer * 2, F.width, 0, -inner - F.width / 2);
     rail(F.width, inner * 2, inner + F.width / 2, 0); rail(F.width, inner * 2, -inner - F.width / 2, 0);
+    if (c.fold) {   // a folding board: a seam across the middle and brass hinges on both sides
+      const seam = new THREE.MeshStandardMaterial({ color: '#140a06', roughness: 0.9 });
+      const brass = new THREE.MeshStandardMaterial({ color: '#c9a050', metalness: 1, roughness: 0.32 });
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(outer * 2 + 0.004, h + 0.004, 0.012), seam);
+      s1.position.y = y; boardGroup.add(s1);
+      for (const sx of [-1, 1]) {
+        const hg = new THREE.Mesh(new RoundedBoxGeometry(0.02, Math.min(0.16, h * 0.7), 0.7, 2, 0.006), brass);
+        hg.position.set(sx * (outer + 0.006), y, 0); hg.castShadow = true; boardGroup.add(hg);
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 10).rotateX(Math.PI / 2), brass);
+        pin.position.set(sx * (outer + 0.016), y, 0); boardGroup.add(pin);
+      }
+    }
   }
 
-  if (c.style === 'patchwork') {
+  if (c.model) {
+    // the board modelled in Blender (tiles, tray, hinges); invisible boxes catch clicks on the squares
+    texPending.push(loader.loadAsync(c.model).then(g => {
+      if (token !== boardToken) return;
+      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.raycast = () => {}; } });
+      boardGroup.add(g.scene);
+    }));
+    const hit = new THREE.BoxGeometry(1, 0.03, 1), none = new THREE.MeshBasicMaterial({ visible: false });
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+      const sq = String.fromCharCode(97 + f) + (r + 1), m = new THREE.Mesh(hit, none);
+      m.position.copy(sqPos(sq)); m.userData.square = sq; boardGroup.add(m); squareMeshes.push(m);
+    }
+  } else if (c.style === 'offcuts') {
     // separate offcuts: carpet stands a little proud of the lino, as in the original
     const { mat, cells } = patchworkAtlas(c);
     for (const { f, r, carpet } of cells) {
@@ -400,8 +528,9 @@ function buildBoard(c) {
       m.receiveShadow = true; m.castShadow = carpet; m.userData.square = sq;
       boardGroup.add(m); squareMeshes.push(m);
     }
-  } else if (c.style === 'paper') {
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: paperBoardTexture(c), roughness: 0.9 }));
+  } else if (c.style === 'paper' || c.style === 'patchwork') {
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), c.style === 'paper'
+      ? new THREE.MeshStandardMaterial({ map: paperBoardTexture(c), roughness: 0.9 }) : patchworkMaterial(c));
     top.rotation.x = -Math.PI / 2; top.receiveShadow = true; boardGroup.add(top);
     const hit = new THREE.BoxGeometry(1, 0.02, 1), none = new THREE.MeshBasicMaterial({ visible: false });
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
@@ -425,18 +554,9 @@ function buildBoard(c) {
     }
   }
 
-  // optional crate the board rests on, turned a little as in the gallery
-  let lift = 0;
-  if (c.crate) {
-    const k = c.crate; lift = k.h;
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(k.w, k.h, k.d), crateTextures(k));
-    crate.position.set(k.x || 0, -T - 0.002 - k.h / 2, k.z || 0); crate.rotation.y = THREE.MathUtils.degToRad(k.rot || 0);
-    crate.castShadow = crate.receiveShadow = true; boardGroup.add(crate);
-  }
-  boardSize.T = T + lift;
   // the table it rests on: only the shadow shows
   const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.2 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -T - lift - 0.002; ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -T - 0.002; ground.receiveShadow = true;
   boardGroup.add(ground);
 }
 
@@ -584,7 +704,8 @@ function makePiece(p, start) {
   const m = new THREE.Mesh(protoFor(p.color, p.type, start), mats[p.color]);
   addInner(m, name);
   m.scale.setScalar(set.scale || 1);
-  const rot = THREE.MathUtils.degToRad(set.rotate?.[name] || 0);
+  // pieces face their own player unless the set has them face the opponent across the board
+  const rot = THREE.MathUtils.degToRad(set.rotate?.[name] || 0) + (set.faceOpponent ? Math.PI : 0);
   m.rotation.y = p.color === 'w' ? rot : rot + Math.PI;
   m.castShadow = true; m.receiveShadow = true;
   m.userData.piece = p;
@@ -656,7 +777,7 @@ function drawHighlights() {
 
 // ---------- game ----------
 const game = new Chess();
-if (new URLSearchParams(location.search).has("debug")) window.__chess = { game, sync: () => { syncPieces(); status(); }, play: (from, to) => play({ from, to }) };   // for testing positions from the console
+if (new URLSearchParams(location.search).has("debug")) window.__chess = { game, scene, sync: () => { syncPieces(); status(); }, play: (from, to) => play({ from, to }) };   // for testing positions from the console
 let selected = null, legal = [], busy = false;
 const modeSel = document.getElementById('mode');
 

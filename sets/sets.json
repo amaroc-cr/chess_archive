@@ -1,277 +1,616 @@
 {
-  "sets": [
-    {
-      "id": "bauhaus",
-      "name": "Bauhaus",
-      "designer": "Josef Hartwig",
-      "year": 1924,
-      "note": "Each piece shows how it moves: the cube pawn and rook move straight, the bishop's X moves diagonally, the knight is an L.",
-      "file": "sets/bauhaus/pieces.glb",
-      "scale": 1.0,
-      "rotate": {
-        "knight": 0
-      },
-      "materials": {
-        "w": {
-          "texture": {
-            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
-            "normalMap": "sets/textures/oak_veneer_01_nor_gl_1k.jpg",
-            "tint": "#ffe9c4",
-            "repeat": 0.5,
-            "grain": 0.4,
-            "normalScale": 0.12,
-            "roughness": 0.58
-          }
-        },
-        "b": {
-          "texture": {
-            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
-            "normalMap": "sets/textures/fine_grained_wood_nor_gl_1k.jpg",
-            "tint": "#5a524c",
-            "repeat": 0.5,
-            "grain": 0.4,
-            "normalScale": 0.08,
-            "roughness": 0.5
-          }
-        }
-      },
-      "credits": "Wood textures: oak_veneer_01 and fine_grained_wood from Poly Haven (CC0).",
-      "board": {
-        "thickness": 0.32,
-        "border": 0.14,
-        "light": {
-          "texture": {
-            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
-            "tint": "#fff4dc",
-            "repeat": 0.5,
-            "grain": 0.35,
-            "roughness": 0.6
-          }
-        },
-        "dark": {
-          "texture": {
-            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
-            "tint": "#2a2622",
-            "repeat": 0.5,
-            "grain": 0.3,
-            "roughness": 0.55
-          }
-        },
-        "edge": {
-          "texture": {
-            "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
-            "tint": "#ffeccc",
-            "repeat": 0.5,
-            "grain": 0.45,
-            "roughness": 0.6
-          }
-        }
-      }
+ "sets": [
+  {
+   "id": "bauhaus",
+   "name": "Bauhaus",
+   "designer": "Josef Hartwig",
+   "year": 1924,
+   "note": "Each piece shows how it moves: the cube pawn and rook move straight, the bishop's X moves diagonally, the knight is an L.",
+   "file": "sets/bauhaus/pieces.glb",
+   "scale": 1.0,
+   "rotate": {
+    "knight": 0
+   },
+   "materials": {
+    "w": {
+     "texture": {
+      "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+      "normalMap": "sets/textures/oak_veneer_01_nor_gl_1k.jpg",
+      "tint": "#ffe9c4",
+      "repeat": 0.5,
+      "grain": 0.4,
+      "normalScale": 0.12,
+      "roughness": 0.58
+     }
     },
-    {
-      "id": "manray",
-      "name": "Man Ray",
-      "designer": "Man Ray",
-      "year": 1920,
-      "note": "Pure solids: a pyramid king, a cone queen, a vase bishop, a rounded-block knight, a cube rook, ball pawns.",
-      "file": "sets/manray/pieces.glb",
-      "scale": 1.0,
-      "rotate": {
-        "knight": 90
-      },
-      "materials": {
-        "w": {
-          "color": "#d6ccb4",
-          "metalness": 1.0,
-          "roughness": 0.32,
-          "envMapIntensity": 1.5
-        },
-        "b": {
-          "color": "#c8703c",
-          "metalness": 1.0,
-          "roughness": 0.28,
-          "envMapIntensity": 1.5
-        }
-      },
-      "board": {
-        "thickness": 0.26,
-        "border": 0.06,
-        "light": {
-          "color": "#8fb6c4",
-          "physical": true,
-          "roughness": 0.5,
-          "clearcoat": 1,
-          "clearcoatRoughness": 0.03
-        },
-        "dark": {
-          "color": "#9cba55",
-          "physical": true,
-          "roughness": 0.5,
-          "clearcoat": 1,
-          "clearcoatRoughness": 0.03
-        },
-        "edge": {
-          "color": "#bdb6a6",
-          "metalness": 1.0,
-          "roughness": 0.35
-        },
-        "frame": {
-          "width": 0.34,
-          "lip": 0.07,
-          "material": {
-            "color": "#cfc8b8",
-            "metalness": 1.0,
-            "roughness": 0.3,
-            "envMapIntensity": 1.3
-          }
-        }
-      }
-    },
-    {
-      "id": "mackie",
-      "name": "Amorphous Organic",
-      "designer": "Alastair Mackie",
-      "year": 2003,
-      "note": "Amber cylinders, each holding a single insect: ant pawns, beetle rooks, grasshopper knights, wasp bishops, a bee queen and a stag-beetle king.",
-      "file": "sets/mackie/pieces.glb",
-      "scale": 1.0,
-      "rotate": {},
-      "materials": {
-        "w": {
-          "physical": true,
-          "color": "#ffe2a8",
-          "transmission": 1.0,
-          "thickness": 0.45,
-          "ior": 1.54,
-          "attenuationColor": "#e8a23a",
-          "attenuationDistance": 0.6,
-          "roughness": 0.04,
-          "metalness": 0.0,
-          "specularIntensity": 1.0,
-          "envMapIntensity": 1.3
-        },
-        "b": {
-          "physical": true,
-          "color": "#9a7038",
-          "transmission": 1.0,
-          "thickness": 0.45,
-          "ior": 1.54,
-          "attenuationColor": "#e3b470",
-          "attenuationDistance": 0.6,
-          "roughness": 0.04,
-          "metalness": 0.0,
-          "specularIntensity": 1.0,
-          "envMapIntensity": 1.3
-        },
-        "inner": {
-          "color": "#140c06",
-          "roughness": 0.45
-        }
-      },
-      "board": {
-        "thickness": 0.36,
-        "border": 0.04,
-        "gap": 0.018,
-        "gapMaterial": {
-          "color": "#c9c6c0",
-          "emissive": "#c9c6c0",
-          "emissiveIntensity": 0.35,
-          "roughness": 0.8
-        },
-        "light": {
-          "color": "#ffffff",
-          "emissive": "#fffaf0",
-          "emissiveIntensity": 0.75,
-          "roughness": 0.85
-        },
-        "dark": {
-          "color": "#ece9e2",
-          "emissive": "#f3eee4",
-          "emissiveIntensity": 0.5,
-          "roughness": 0.85
-        },
-        "edge": {
-          "texture": {
-            "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
-            "tint": "#4a3d34",
-            "repeat": 0.5,
-            "grain": 0.5,
-            "roughness": 0.55
-          }
-        },
-        "frame": {
-          "width": 0.55,
-          "lip": 0.09,
-          "material": {
-            "texture": {
-              "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
-              "tint": "#4a3d34",
-              "repeat": 0.5,
-              "grain": 0.5,
-              "roughness": 0.5
-            }
-          }
-        }
-      },
-      "legendView": [
-        0.0,
-        3.0,
-        0.45
-      ],
-      "legendColumns": 3
-    },
-    {
-      "id": "whiteread",
-      "name": "Modern Chess Set",
-      "designer": "Rachel Whiteread",
-      "year": 2005,
-      "note": "Doll's-house furniture. White is the kitchen: cookers for king and queen, standard lamps, ironing boards, sink units, and bins, buckets and pans for pawns. Black is the living room: fridge and wardrobe, dressing table and desk, televisions, heater and radiator, with chairs for pawns. The board is offcuts of lino and carpet.",
-      "file": "sets/whiteread/pieces.glb",
-      "scale": 1.2,
-      "rotate": {},
-      "materials": {
-        "w": {
-          "vertexColors": true,
-          "vertexMaterial": true,
-          "roughness": 0.6
-        },
-        "b": {
-          "vertexColors": true,
-          "vertexMaterial": true,
-          "roughness": 0.6
-        }
-      },
-      "board": {
-        "style": "patchwork",
-        "seed": 23,
-        "thickness": 0.3,
-        "border": 0,
-        "pile": 0.024,
-        "edge": {
-          "color": "#3e2418",
-          "roughness": 0.4
-        },
-        "frame": {
-          "width": 0.13,
-          "lip": 0.05,
-          "material": {
-            "color": "#3e2418",
-            "roughness": 0.4
-          }
-        },
-        "crate": {
-          "w": 10.4,
-          "d": 5.6,
-          "h": 2.6,
-          "rot": -9,
-          "x": 0.3,
-          "z": 0.2
-        }
-      },
-      "legend": {
-        "wp": "c2",
-        "bp": "b7"
-      }
+    "b": {
+     "texture": {
+      "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+      "normalMap": "sets/textures/fine_grained_wood_nor_gl_1k.jpg",
+      "tint": "#5a524c",
+      "repeat": 0.5,
+      "grain": 0.4,
+      "normalScale": 0.08,
+      "roughness": 0.5
+     }
     }
-  ]
+   },
+   "credits": "Wood textures: oak_veneer_01 and fine_grained_wood from Poly Haven (CC0).",
+   "board": {
+    "thickness": 0.32,
+    "border": 0.14,
+    "light": {
+     "texture": {
+      "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+      "tint": "#fff4dc",
+      "repeat": 0.5,
+      "grain": 0.35,
+      "roughness": 0.6
+     }
+    },
+    "dark": {
+     "texture": {
+      "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+      "tint": "#2a2622",
+      "repeat": 0.5,
+      "grain": 0.3,
+      "roughness": 0.55
+     }
+    },
+    "edge": {
+     "texture": {
+      "map": "sets/textures/oak_veneer_01_diff_1k.jpg",
+      "tint": "#ffeccc",
+      "repeat": 0.5,
+      "grain": 0.45,
+      "roughness": 0.6
+     }
+    }
+   }
+  },
+  {
+   "id": "manray",
+   "name": "Man Ray",
+   "designer": "Man Ray",
+   "year": 1920,
+   "note": "Pure solids: a pyramid king, a cone queen, a vase bishop, a rounded-block knight, a cube rook, ball pawns.",
+   "file": "sets/manray/pieces.glb",
+   "scale": 1.0,
+   "rotate": {
+    "knight": 90
+   },
+   "materials": {
+    "w": {
+     "color": "#d6ccb4",
+     "metalness": 1.0,
+     "roughness": 0.32,
+     "envMapIntensity": 1.5
+    },
+    "b": {
+     "color": "#c8703c",
+     "metalness": 1.0,
+     "roughness": 0.28,
+     "envMapIntensity": 1.5
+    }
+   },
+   "board": {
+    "thickness": 0.26,
+    "border": 0.06,
+    "light": {
+     "color": "#8fb6c4",
+     "physical": true,
+     "roughness": 0.5,
+     "clearcoat": 1,
+     "clearcoatRoughness": 0.03
+    },
+    "dark": {
+     "color": "#9cba55",
+     "physical": true,
+     "roughness": 0.5,
+     "clearcoat": 1,
+     "clearcoatRoughness": 0.03
+    },
+    "edge": {
+     "color": "#bdb6a6",
+     "metalness": 1.0,
+     "roughness": 0.35
+    },
+    "frame": {
+     "width": 0.34,
+     "lip": 0.07,
+     "material": {
+      "color": "#cfc8b8",
+      "metalness": 1.0,
+      "roughness": 0.3,
+      "envMapIntensity": 1.3
+     }
+    }
+   }
+  },
+  {
+   "id": "mackie",
+   "name": "Amorphous Organic",
+   "designer": "Alastair Mackie",
+   "year": 2003,
+   "note": "Amber cylinders, each holding a single insect: ant pawns, beetle rooks, grasshopper knights, wasp bishops, a bee queen and a stag-beetle king.",
+   "file": "sets/mackie/pieces.glb",
+   "scale": 1.0,
+   "rotate": {},
+   "materials": {
+    "w": {
+     "physical": true,
+     "color": "#ffe2a8",
+     "transmission": 1.0,
+     "thickness": 0.45,
+     "ior": 1.54,
+     "attenuationColor": "#e8a23a",
+     "attenuationDistance": 0.6,
+     "roughness": 0.04,
+     "metalness": 0.0,
+     "specularIntensity": 1.0,
+     "envMapIntensity": 1.3
+    },
+    "b": {
+     "physical": true,
+     "color": "#9a7038",
+     "transmission": 1.0,
+     "thickness": 0.45,
+     "ior": 1.54,
+     "attenuationColor": "#e3b470",
+     "attenuationDistance": 0.6,
+     "roughness": 0.04,
+     "metalness": 0.0,
+     "specularIntensity": 1.0,
+     "envMapIntensity": 1.3
+    },
+    "inner": {
+     "color": "#140c06",
+     "roughness": 0.45
+    }
+   },
+   "board": {
+    "thickness": 0.36,
+    "border": 0.04,
+    "gap": 0.018,
+    "gapMaterial": {
+     "color": "#c9c6c0",
+     "emissive": "#c9c6c0",
+     "emissiveIntensity": 0.35,
+     "roughness": 0.8
+    },
+    "light": {
+     "color": "#ffffff",
+     "emissive": "#fffaf0",
+     "emissiveIntensity": 0.75,
+     "roughness": 0.85
+    },
+    "dark": {
+     "color": "#ece9e2",
+     "emissive": "#f3eee4",
+     "emissiveIntensity": 0.5,
+     "roughness": 0.85
+    },
+    "edge": {
+     "texture": {
+      "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+      "tint": "#4a3d34",
+      "repeat": 0.5,
+      "grain": 0.5,
+      "roughness": 0.55
+     }
+    },
+    "frame": {
+     "width": 0.55,
+     "lip": 0.09,
+     "material": {
+      "texture": {
+       "map": "sets/textures/fine_grained_wood_diff_1k.jpg",
+       "tint": "#4a3d34",
+       "repeat": 0.5,
+       "grain": 0.5,
+       "roughness": 0.5
+      }
+     }
+    }
+   },
+   "legendView": [
+    0.0,
+    3.0,
+    0.45
+   ],
+   "legendColumns": 3
+  },
+  {
+   "id": "whiteread",
+   "name": "Modern Chess Set",
+   "designer": "Rachel Whiteread",
+   "year": 2005,
+   "note": "Doll's-house furniture. White is the kitchen: cookers for king and queen, standard lamps, ironing boards, sink units, and bins, buckets and pans for pawns. Black is the living room: fridge and wardrobe, dressing table and desk, televisions, heater and radiator, with chairs for pawns. The board is offcuts of lino and carpet.",
+   "file": "sets/whiteread/pieces.glb",
+   "scale": 1.2,
+   "rotate": {},
+   "materials": {
+    "w": {
+     "vertexColors": true,
+     "vertexMaterial": true,
+     "roughness": 0.6
+    },
+    "b": {
+     "vertexColors": true,
+     "vertexMaterial": true,
+     "roughness": 0.6
+    }
+   },
+   "board": {
+    "style": "offcuts",
+    "seed": 23,
+    "thickness": 0.3,
+    "border": 0,
+    "pile": 0.024,
+    "fold": true,
+    "edge": {
+     "color": "#4a2416",
+     "roughness": 0.35
+    },
+    "frame": {
+     "width": 0.12,
+     "lip": 0.045,
+     "material": {
+      "color": "#4a2416",
+      "roughness": 0.32
+     }
+    },
+    "squares": {
+     "a8": [
+      "c",
+      0,
+      "#b89048"
+     ],
+     "b8": [
+      "l",
+      "#4a9aa8"
+     ],
+     "c8": [
+      "c",
+      1,
+      "#5a3a28",
+      "#8a6a4a",
+      "#2a1a12"
+     ],
+     "d8": [
+      "l",
+      "#e8d8a0"
+     ],
+     "e8": [
+      "c",
+      1,
+      "#8a7048",
+      "#c0a878",
+      "#4a3a22"
+     ],
+     "f8": [
+      "l",
+      "#ece4d0"
+     ],
+     "g8": [
+      "c",
+      0,
+      "#d0a030"
+     ],
+     "h8": [
+      "l",
+      "#d8d4d0"
+     ],
+     "a7": [
+      "l",
+      "#f0b878"
+     ],
+     "b7": [
+      "c",
+      1,
+      "#7a3a30",
+      "#a86a5a",
+      "#3a1a14"
+     ],
+     "c7": [
+      "l",
+      "#d4583a"
+     ],
+     "d7": [
+      "c",
+      1,
+      "#6a5038",
+      "#9a8060",
+      "#2a2018"
+     ],
+     "e7": [
+      "l",
+      "#4e9a88"
+     ],
+     "f7": [
+      "c",
+      0,
+      "#8a2a2a"
+     ],
+     "g7": [
+      "l",
+      "#c4cee0"
+     ],
+     "h7": [
+      "c",
+      1,
+      "#5a3a2a",
+      "#c8a070",
+      "#2a1a10"
+     ],
+     "a6": [
+      "c",
+      1,
+      "#6e7a50",
+      "#a8b088",
+      "#3a4228"
+     ],
+     "b6": [
+      "l",
+      "#98b6cc"
+     ],
+     "c6": [
+      "c",
+      0,
+      "#3e6a6a"
+     ],
+     "d6": [
+      "l",
+      "#f6c050"
+     ],
+     "e6": [
+      "c",
+      1,
+      "#c09058",
+      "#e0c090",
+      "#7a5a38"
+     ],
+     "f6": [
+      "l",
+      "#cdc4d6"
+     ],
+     "g6": [
+      "c",
+      1,
+      "#7a6650",
+      "#a89880",
+      "#3e3226"
+     ],
+     "h6": [
+      "l",
+      "#923c30"
+     ],
+     "a5": [
+      "l",
+      "#efdcaa"
+     ],
+     "b5": [
+      "c",
+      1,
+      "#9a6038",
+      "#c8905a",
+      "#5a3420"
+     ],
+     "c5": [
+      "l",
+      "#c8cad8"
+     ],
+     "d5": [
+      "c",
+      1,
+      "#8a5a3c",
+      "#b8865a",
+      "#4a2e1e"
+     ],
+     "e5": [
+      "l",
+      "#f2dea0"
+     ],
+     "f5": [
+      "c",
+      1,
+      "#d89238",
+      "#f0c070",
+      "#9a5a20"
+     ],
+     "g5": [
+      "l",
+      "#6a663e"
+     ],
+     "h5": [
+      "c",
+      1,
+      "#a8782e",
+      "#d0a050",
+      "#6a4a1c"
+     ],
+     "a4": [
+      "c",
+      2,
+      "#3a2a1e",
+      "#c8a070",
+      "#1a120c"
+     ],
+     "b4": [
+      "l",
+      "#6eb48a"
+     ],
+     "c4": [
+      "c",
+      1,
+      "#b44a30",
+      "#e08a60",
+      "#6a2018"
+     ],
+     "d4": [
+      "l",
+      "#5a5a50"
+     ],
+     "e4": [
+      "c",
+      1,
+      "#74946a",
+      "#a8c098",
+      "#3a5232"
+     ],
+     "f4": [
+      "l",
+      "#d2c8c0"
+     ],
+     "g4": [
+      "c",
+      4,
+      "#9a5e2a",
+      "#c08a50",
+      "#6a3a18"
+     ],
+     "h4": [
+      "l",
+      "#c8c4cc"
+     ],
+     "a3": [
+      "l",
+      "#f8b84c"
+     ],
+     "b3": [
+      "c",
+      1,
+      "#a44e44",
+      "#c87a6a",
+      "#5a2420"
+     ],
+     "c3": [
+      "l",
+      "#d0c4b4"
+     ],
+     "d3": [
+      "c",
+      4,
+      "#d8a010",
+      "#f0c040",
+      "#a07808"
+     ],
+     "e3": [
+      "l",
+      "#e2603c"
+     ],
+     "f3": [
+      "c",
+      1,
+      "#545248",
+      "#8a8a80",
+      "#2a2a24"
+     ],
+     "g3": [
+      "l",
+      "#88bca2"
+     ],
+     "h3": [
+      "c",
+      1,
+      "#8a3030",
+      "#b05a50",
+      "#4a1818"
+     ],
+     "a2": [
+      "c",
+      5,
+      "#7a2a20",
+      "#c87a50",
+      "#1a100c"
+     ],
+     "b2": [
+      "l",
+      "#5e605a"
+     ],
+     "c2": [
+      "c",
+      1,
+      "#9a9a58",
+      "#c4c48a",
+      "#5a5a30"
+     ],
+     "d2": [
+      "l",
+      "#6cb4a4"
+     ],
+     "e2": [
+      "c",
+      1,
+      "#8a8478",
+      "#b8b2a8",
+      "#4a4640"
+     ],
+     "f2": [
+      "l",
+      "#eca868"
+     ],
+     "g2": [
+      "c",
+      2,
+      "#4a5a70",
+      "#a8b4c4",
+      "#26303e"
+     ],
+     "h2": [
+      "l",
+      "#70809a"
+     ],
+     "a1": [
+      "l",
+      "#efe2c0"
+     ],
+     "b1": [
+      "c",
+      0,
+      "#a83a30"
+     ],
+     "c1": [
+      "l",
+      "#74a890"
+     ],
+     "d1": [
+      "c",
+      1,
+      "#b06a4a",
+      "#d89a78",
+      "#6a3a26"
+     ],
+     "e1": [
+      "l",
+      "#7a8aa0"
+     ],
+     "f1": [
+      "c",
+      1,
+      "#7a6a56",
+      "#a89a86",
+      "#3e3428"
+     ],
+     "g1": [
+      "l",
+      "#e8a868"
+     ],
+     "h1": [
+      "c",
+      1,
+      "#5e6270",
+      "#9a9eaa",
+      "#30323a"
+     ]
+    },
+    "model": "sets/whiteread/board.glb"
+   },
+   "legend": {
+    "wp": "c2",
+    "bp": "b7"
+   },
+   "faceOpponent": true
+  }
+ ]
 }
