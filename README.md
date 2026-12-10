@@ -10,6 +10,9 @@ python -m http.server 8741 --directory designer-chess
 ```
 Then open http://localhost:8741. It loads three.js and chess.js from jsDelivr, so it needs internet.
 
+## Playing online
+Choose **Play a friend online** under Opponent. You play White and get a link; send it to your opponent, who plays Black when they open it. Moves go directly between the two browsers (WebRTC through [PeerJS](https://peerjs.com), using its free public connection server), so both of you need the page open at the same time. Each browser keeps the game in localStorage: if either of you reloads or drops out, reopen the same link and the game carries on. Undo is off in online games; New game and changing the set apply to both players.
+
 ## Sets
 | Set | Designer | Source |
 |---|---|---|

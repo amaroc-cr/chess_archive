@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Designer Chess</title>
+<title>Chess Archive</title>
 <style>
   :root { --bg:#ecebe7; --ink:#1b1b1b; --muted:#6b6862; --panel:rgba(255,255,255,.82); --accent:#c8102e; }
   * { box-sizing:border-box; }
@@ -22,6 +22,11 @@
   .row { display:flex; gap:8px; margin-top:12px; }
   #status { margin-top:14px; padding-top:12px; border-top:1px solid #d8d5ce; font-weight:600; }
   #status .accent { color:var(--accent); }
+  .invite { display:flex; gap:6px; }
+  .invite input { flex:1; min-width:0; font:12px ui-monospace,Consolas,monospace; padding:7px 6px; border:1px solid #c9c6bf; border-radius:3px; background:#fff; color:var(--muted); }
+  .invite button { width:auto; flex:none; }
+  #net-status, #mini-status .net { font-size:12px; color:var(--muted); margin-top:6px; font-weight:400; }
+  button:disabled { opacity:.45; cursor:default; }
   #moves { margin-top:6px; font-size:12px; color:var(--muted); max-height:120px; overflow:auto; font-family:ui-monospace,Consolas,monospace; }
   .tabs { display:flex; gap:0; margin:4px 0 4px; border-bottom:1px solid #d8d5ce; }
   .tabs button { width:auto; flex:1; border:0; border-bottom:2px solid transparent; border-radius:0; background:none;
@@ -61,7 +66,7 @@
 <div id="panel">
   <div class="head">
     <div>
-      <h1 id="set-name">Designer Chess</h1>
+      <h1 id="set-name">Chess Archive</h1>
       <div class="set-meta" id="set-meta"></div>
       <div id="mini-status" aria-live="polite"></div>
     </div>
@@ -85,7 +90,15 @@
   <select id="mode">
     <option value="human">Two players, one screen</option>
     <option value="ai">Computer plays Black</option>
+    <option value="online">Play a friend online</option>
   </select>
+  <div id="online" hidden>
+    <div id="invite-row">
+      <label for="invite">Send this link to your opponent</label>
+      <div class="invite"><input id="invite" readonly><button id="copy">Copy</button></div>
+    </div>
+    <div id="net-status"></div>
+  </div>
   <div class="row">
     <button id="new">New game</button>
     <button id="undo">Undo</button>

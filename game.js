@@ -656,7 +656,7 @@ function drawHighlights() {
 
 // ---------- game ----------
 const game = new Chess();
-if (new URLSearchParams(location.search).has("debug")) window.__chess = { game, sync: () => { syncPieces(); status(); } };   // for testing positions from the console
+if (new URLSearchParams(location.search).has("debug")) window.__chess = { game, sync: () => { syncPieces(); status(); }, play: (from, to) => play({ from, to }) };   // for testing positions from the console
 let selected = null, legal = [], busy = false;
 const modeSel = document.getElementById('mode');
 
@@ -665,11 +665,16 @@ function status() {
   const side = game.turn() === 'w' ? 'White' : 'Black';
   if (game.isCheckmate()) el.innerHTML = `<span class="accent">Checkmate.</span> ${side === 'White' ? 'Black' : 'White'} wins`;
   else if (game.isDraw()) el.textContent = game.isStalemate() ? 'Stalemate: draw' : 'Draw';
-  else el.innerHTML = `${side} to move${game.inCheck() ? ' <span class="accent">(check)</span>' : ''}`;
+  else {
+    const who = modeSel.value === 'online' ? (game.turn() === net.color ? 'Your move' : "Opponent's move") : `${side} to move`;
+    el.innerHTML = `${who}${game.inCheck() ? ' <span class="accent">(check)</span>' : ''}`;
+  }
   const h = game.history(); let s = '';
   for (let i = 0; i < h.length; i += 2) s += `${i / 2 + 1}. ${h[i]} ${h[i + 1] || ''}  `;
   const mv = document.getElementById('moves'); mv.textContent = s; mv.scrollTop = mv.scrollHeight;
-  document.getElementById('mini-status').innerHTML = el.innerHTML;
+  const netLine = modeSel.value === 'online' ? `You play ${net.color === 'w' ? 'White' : 'Black'} · ${net.text || 'Connecting…'}` : '';
+  document.getElementById('net-status').textContent = netLine;
+  document.getElementById('mini-status').innerHTML = el.innerHTML + (netLine ? `<div class="net">${netLine}</div>` : '');
 }
 
 // ---------- menu folding: tucks away once a game starts, reopens on New game ----------
@@ -682,6 +687,7 @@ function setFolded(f) {
 foldBtn.onclick = () => setFolded(!panel.classList.contains('folded'));
 
 function animateMove(mesh, to) {
+  if (document.hidden) return Promise.resolve();   // background tab gets no frames: just place the piece
   return new Promise(res => {
     const from = mesh.position.clone(), end = sqPos(to);
     const knight = mesh.userData.piece.type === 'n';
@@ -695,10 +701,15 @@ function animateMove(mesh, to) {
   });
 }
 
-async function play(mv) {
+async function play(mv, remote = false) {
+  let res;
+  try { res = game.move({ from: mv.from, to: mv.to, promotion: 'q' }); }
+  catch { if (remote) sendSync(); return null; }          // an out-of-step move from the other player: compare notes
+  game.undo();
   busy = true; selected = null; legal = [];
   const mesh = pieceAt[mv.from];
-  const res = game.move({ from: mv.from, to: mv.to, promotion: 'q' });
+  game.move({ from: mv.from, to: mv.to, promotion: 'q' });
+  if (modeSel.value === 'online') { if (!remote) send({ t: 'move', from: mv.from, to: mv.to, ply: game.history().length - 1 }); saveRoom(); }
   if (game.history().length === 1) setFolded(true);   // first move of a game: get the menu out of the way
   const victim = pieceAt[mv.to];
   if (victim && victim !== mesh) pieceGroup.remove(victim);
@@ -754,6 +765,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; // was a drag
   if (busy || game.isGameOver()) return;
   if (modeSel.value === 'ai' && game.turn() === 'b') return;
+  if (modeSel.value === 'online' && (game.turn() !== net.color || !net.open)) return;
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects([...pieceGroup.children, ...squareMeshes])[0];
@@ -767,21 +779,133 @@ renderer.domElement.addEventListener('pointerup', e => {
   drawHighlights();
 });
 
-document.getElementById('new').onclick = () => { if (busy) return; game.reset(); selected = null; legal = []; syncPieces(); drawHighlights(); status(); setFolded(false); };
+function newGame(remote = false) {
+  game.reset(); selected = null; legal = []; syncPieces(); drawHighlights(); status(); setFolded(false);
+  if (modeSel.value === 'online') { if (!remote) send({ t: 'new' }); saveRoom(); }
+}
+document.getElementById('new').onclick = () => { if (!busy) newGame(); };
 document.getElementById('undo').onclick = () => {
   if (busy) return;
   game.undo();
   if (modeSel.value === 'ai' && game.turn() === 'b') game.undo();
   selected = null; legal = []; syncPieces(); drawHighlights(); status();
 };
-modeSel.onchange = () => { if (modeSel.value === 'ai' && game.turn() === 'b' && !busy) aiMove(); };
+modeSel.onchange = () => {
+  if (modeSel.value === 'online') { if (!net.peer) goOnline('host'); }
+  else if (net.peer) leaveOnline();
+  document.getElementById('undo').disabled = modeSel.value === 'online';
+  if (modeSel.value === 'ai' && game.turn() === 'b' && !busy) aiMove();
+  status();
+};
+
+// ---------- online 1v1: two browsers connected peer-to-peer (PeerJS / WebRTC) ----------
+// The host plays White and gets a link (?join=<room>); the guest opens it and plays Black.
+// Moves go straight between the browsers. Each side also keeps the game in localStorage, and on
+// every (re)connection both send their move list: the longer one wins, and if they disagree the host's does.
+const net = { peer: null, conn: null, open: false, role: null, room: null, color: 'w', text: '', retry: null, Peer: null };
+let moveQueue = Promise.resolve();
+const roomKey = () => `chess-archive:${net.room}`;
+function saveRoom() { if (net.room) localStorage.setItem(roomKey(), JSON.stringify({ moves: game.history(), set: setSel.value })); }
+function send(msg) { if (net.conn && net.open) net.conn.send(msg); }
+function sendSync() { send({ t: 'sync', moves: game.history(), set: setSel.value }); }
+function netStatus(text) { net.text = text; status(); }
+function faceSide(color) {
+  const z = color === 'b' ? -1 : 1;
+  controls.target.set(0, 0, 0.3 * z); camera.position.set(0, 9.5, 9.5 * z); fitCamera(); controls.update();
+}
+function restore(moves) {
+  game.reset();
+  for (const m of moves) { try { game.move(m); } catch { break; } }
+  selected = null; legal = []; syncPieces(); drawHighlights(); status(); saveRoom();
+  if (moves.length) setFolded(true);
+}
+function pickSet(id, remote = false) {
+  const def = sets.find(s => s.id === id); if (!def) return;
+  setSel.value = id; loadSet(def);
+  if (modeSel.value === 'online') { if (!remote) send({ t: 'set', id }); saveRoom(); }
+}
+async function goOnline(role, room) {
+  modeSel.value = 'online'; document.getElementById('undo').disabled = true;
+  net.role = role; net.color = role === 'host' ? 'w' : 'b';
+  net.room = room || 'chessarchive-' + Math.random().toString(36).slice(2, 10);
+  history.replaceState(null, '', `?${role === 'host' ? 'host' : 'join'}=${net.room}`);
+  const saved = JSON.parse(localStorage.getItem(roomKey()) || 'null');
+  if (saved?.set && saved.set !== setSel.value) pickSet(saved.set, true);
+  restore(saved?.moves || []);
+  faceSide(net.color);
+  document.getElementById('online').hidden = false;
+  document.getElementById('invite-row').hidden = role !== 'host';
+  document.getElementById('invite').value = `${location.origin}${location.pathname}?join=${net.room}`;
+  netStatus('Connecting…');
+  try { const m = await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm'); net.Peer = m.Peer || m.default; }
+  catch { netStatus('Could not load the connection library'); return; }
+  openPeer();
+}
+function openPeer() {
+  const peer = net.peer = new net.Peer(net.role === 'host' ? net.room : undefined);
+  peer.on('open', () => { if (net.role === 'host') netStatus(net.open ? 'Connected' : 'Waiting for your opponent to open the link'); else connect(); });
+  peer.on('connection', c => { if (net.role === 'host') attach(c); });
+  peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 1500); });
+  peer.on('error', e => {
+    if (net.peer !== peer) return;
+    if (e.type === 'unavailable-id') { netStatus('Reopening the game…'); peer.destroy(); net.retry = setTimeout(openPeer, 4000); }   // after a reload the old id is held for a moment
+    else if (e.type === 'peer-unavailable') { netStatus('Waiting for the host to be online'); retryLater(); }
+    else netStatus(`Connection problem (${e.type}), retrying…`), retryLater();
+  });
+}
+function connect() { if (net.peer && !net.peer.destroyed && net.peer.open) attach(net.peer.connect(net.room, { reliable: true })); }
+function retryLater() { clearTimeout(net.retry); if (net.role === 'guest') net.retry = setTimeout(connect, 3000); }
+function attach(c) {
+  if (net.conn && net.conn !== c) net.conn.close();
+  net.conn = c;
+  c.on('open', () => { if (net.conn !== c) return; net.open = true; netStatus('Connected'); sendSync(); });
+  c.on('data', m => { if (net.conn === c) onData(m); });
+  c.on('close', () => {
+    if (net.conn !== c) return;
+    net.open = false; netStatus('Opponent disconnected, waiting for them to come back'); retryLater();
+  });
+}
+function onData(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'move') moveQueue = moveQueue.then(() => m.ply === game.history().length ? play(m, true) : sendSync());
+  else if (m.t === 'sync' && Array.isArray(m.moves)) moveQueue = moveQueue.then(() => reconcile(m.moves.map(String), m.set));
+  else if (m.t === 'new') moveQueue = moveQueue.then(() => newGame(true));
+  else if (m.t === 'set') pickSet(String(m.id), true);
+}
+function reconcile(theirs, theirSet) {
+  const mine = game.history();
+  const startsWith = (a, b) => b.every((s, i) => a[i] === s);   // a begins with b
+  if (theirs.length > mine.length && startsWith(theirs, mine)) restore(theirs);
+  else if (!startsWith(mine, theirs) && !startsWith(theirs, mine) && net.role === 'guest') restore(theirs);
+  if (net.role === 'guest' && theirSet && theirSet !== setSel.value) pickSet(theirSet, true);
+  const now = game.history();
+  if (now.length !== theirs.length || !startsWith(now, theirs)) sendSync();   // they are behind: send ours back
+}
+function leaveOnline() {
+  clearTimeout(net.retry);
+  net.peer?.destroy(); net.conn = null; net.peer = null; net.open = false; net.room = null; net.color = 'w'; net.text = '';
+  document.getElementById('online').hidden = true;
+  history.replaceState(null, '', location.pathname);
+  faceSide('w');
+}
+document.getElementById('copy').onclick = async () => {
+  const inp = document.getElementById('invite');
+  try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand('copy'); }
+  document.getElementById('copy').textContent = 'Copied';
+  setTimeout(() => document.getElementById('copy').textContent = 'Copy', 1500);
+};
 
 // ---------- boot ----------
 const { sets } = await (await fetch('sets/sets.json', { cache: 'no-cache' })).json();
 const setSel = document.getElementById('set');
 for (const s of sets) setSel.add(new Option(s.year ? `${s.name}: ${s.designer} (${s.year})` : s.name, s.id));
-setSel.onchange = () => loadSet(sets.find(s => s.id === setSel.value));
+setSel.onchange = () => pickSet(setSel.value);
 await loadSet(sets[0]);
 status();
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('host')) goOnline('host', q.get('host'));
+  else if (q.get('join')) goOnline('guest', q.get('join'));
+}
 
 renderer.setAnimationLoop(() => { controls.update(); composer.render(); });
